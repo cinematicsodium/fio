@@ -4,14 +4,14 @@ from pathlib import Path
 class FioPath:
     def __init__(self, default_paths: dict[str, Path] | None = None) -> None:
         paths = default_paths or {
-            "txt": Path("zfile.txt"),
-            "json": Path("zfile.json"),
-            "html": Path("zfile.html"),
-            "yaml": Path("zfile.yaml"),
-            "yml": Path("zfile.yaml"),
-            "js": Path("zfile.js"),
-            "md": Path("zfile.md"),
-            "py": Path("zfile.py"),
+            "txt": Path("zfile.txt").expanduser().resolve(),
+            "json": Path("zfile.json").expanduser().resolve(),
+            "html": Path("zfile.html").expanduser().resolve(),
+            "yaml": Path("zfile.yaml").expanduser().resolve(),
+            "yml": Path("zfile.yaml").expanduser().resolve(),
+            "js": Path("zfile.js").expanduser().resolve(),
+            "md": Path("zfile.md").expanduser().resolve(),
+            "py": Path("zfile.py").expanduser().resolve(),
         }
         self._suffix_path_map = dict(paths)
         self.txt = self._suffix_path_map["txt"]
