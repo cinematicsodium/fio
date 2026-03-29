@@ -29,19 +29,6 @@ class FileManager:
         self._path_manager = path_manager
         self._serializer = data_serializer
 
-    def _resolve_path(self, file_path: Path | str | None, default: str) -> Path:
-        return self._path_manager.resolve_path(file_path, default=default)
-
-    def _read_text(self, file_path: Path | str | None, default: str) -> str:
-        path = self._resolve_path(file_path, default=default)
-        return path.read_text(encoding="utf-8").strip()
-
-    def _write_text(
-        self, content: object, file_path: Path | str | None, default: str
-    ) -> None:
-        path = self._resolve_path(file_path, default=default)
-        path.write_text(str(content), encoding="utf-8")
-
     def resolve_data(self, content: str, default: ResponseType = "") -> ResolvedContent:
         try:
             return json.loads(content)
@@ -130,6 +117,19 @@ class FileManager:
         path = self._resolve_path(file_path, default="yaml")
         serialized = yaml.dump(data, default_flow_style=False, allow_unicode=True)
         path.write_text(serialized, encoding="utf-8")
+
+    def _resolve_path(self, file_path: Path | str | None, default: str) -> Path:
+        return self._path_manager.resolve_path(file_path, default=default)
+
+    def _read_text(self, file_path: Path | str | None, default: str) -> str:
+        path = self._resolve_path(file_path, default=default)
+        return path.read_text(encoding="utf-8").strip()
+
+    def _write_text(
+        self, content: object, file_path: Path | str | None, default: str
+    ) -> None:
+        path = self._resolve_path(file_path, default=default)
+        path.write_text(str(content), encoding="utf-8")
 
 
 file_manager = FileManager()

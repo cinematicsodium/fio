@@ -29,11 +29,6 @@ class FioPath:
     def suffix_path_map(self) -> dict[str, Path]:
         return self._suffix_path_map
 
-    def _ensure_default_files(self) -> None:
-        for path in dict.fromkeys(self._suffix_path_map.values()):
-            if not path.exists():
-                path.touch()
-
     def resolve_path(self, file_path: Path | str | None, default: str = "txt") -> Path:
         if file_path:
             path = Path(file_path)
@@ -46,6 +41,11 @@ class FioPath:
         file_path = file_path.expanduser().resolve()
         file_path.parent.mkdir(parents=True, exist_ok=True)
         return file_path
+
+    def _ensure_default_files(self) -> None:
+        for path in dict.fromkeys(self._suffix_path_map.values()):
+            if not path.exists():
+                path.touch()
 
 
 fiopath = FioPath()
