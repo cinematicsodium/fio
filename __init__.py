@@ -1,4 +1,7 @@
+from logger import logger_setup
+
 from .file import (
+    load,
     load_html,
     load_json,
     load_lines,
@@ -6,6 +9,7 @@ from .file import (
     load_py,
     load_txt,
     load_yaml,
+    save,
     save_html,
     save_json,
     save_lines,
@@ -15,6 +19,9 @@ from .file import (
     save_yaml,
 )
 from .path import fiopath
+from .utils import ensure_unique_path
+
+logger_setup(__name__)
 
 txt = fiopath.txt
 json = fiopath.json

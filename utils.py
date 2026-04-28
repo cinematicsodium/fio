@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 
 class DataSerializer:
@@ -46,3 +47,30 @@ def validate_data(data: object) -> None:
 
 def serialize_data(data: dict | list, sort_keys: bool = False) -> str:
     return serializer.serialize(data, sort_keys=sort_keys)
+
+
+def ensure_unique_path(path: Path):
+    safe_path = ensure_safe_path(path)
+    if not safe_path.exists():
+        return safe_path
+
+    base = safe_path.stem
+    suffix = safe_path.suffix
+    parent = safe_path.parent
+
+    for counter in range(1, 1000):
+        new_name = f"{base} [{counter:03d}]{suffix}"
+        new_path = parent / new_name
+        if not new_path.exists():
+            return new_path
+    raise FileExistsError(f"Could not find a unique name for {safe_path} after 999 attempts.")
+
+def ensure_safe_path(path: Path):
+    name = path.name
+    invalid_chars = set(r'\/:*?"<>|')
+    overlap = set(name) & invalid_chars
+    if not overlap:
+        return path
+    for char in overlap:
+        name = name.replace(char, " ")
+    return path.with_name(" ".join(name.split()))
