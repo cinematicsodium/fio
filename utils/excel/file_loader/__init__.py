@@ -1,0 +1,125 @@
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+from openpyxl import load_workbook
+from openpyxl.utils.cell import range_boundaries
+
+from fio1.utils import to_snake_case
+
+Record = dict[str, Any]
+_SUPPORTED = (".csv", ".xls", ".xlsm", ".xlsx")
+
+__all__ = ["load_records"]
+
+
+@dataclass
+class _RecordLoader:
+    path: Path
+    sheet_name: str | None = None
+    table_name: str | None = None
+
+    def load(self) -> list[Record]:
+        self._validate()
+        extension = self.path.suffix.lower()
+        if extension == ".csv":
+            frame = pd.read_csv(self.path)
+        elif extension == ".xls":
+            frame = self._read_excel("xlrd")
+        elif self.table_name is not None:
+            frame = self._read_table()
+        else:
+            frame = self._read_excel("openpyxl")
+        return _frame_to_records(frame)
+
+    def _validate(self) -> None:
+        extension = self.path.suffix.lower()
+        if not self.path.is_file():
+            raise FileNotFoundError(f"File does not exist: {self.path}")
+        if extension not in _SUPPORTED:
+            supported = ", ".join(_SUPPORTED)
+            raise ValueError(
+                f"Unsupported file type: {extension or '<none>'}. "
+                f"Supported file types: {supported}."
+            )
+        if extension == ".csv" and (
+            self.sheet_name is not None or self.table_name is not None
+        ):
+            option = "sheet_name" if self.sheet_name is not None else "table_name"
+            raise ValueError(f"{option} is not valid for CSV files.")
+        if extension == ".xls" and self.table_name is not None:
+            raise ValueError("Named tables are not supported for .xls files.")
+
+    def _read_excel(self, engine: str) -> pd.DataFrame:
+        return pd.read_excel(
+            self.path,
+            sheet_name=self.sheet_name or 0,
+            engine=engine,
+        )
+
+    def _read_table(self) -> pd.DataFrame:
+        workbook = load_workbook(
+            self.path,
+            read_only=False,
+            data_only=True,
+            keep_vba=self.path.suffix.casefold() == ".xlsm",
+        )
+        try:
+            worksheets = (
+                [workbook[self.sheet_name]]
+                if self.sheet_name is not None
+                else workbook.worksheets
+            )
+            for worksheet in worksheets:
+                table = worksheet.tables.get(self.table_name)
+                if table is None:
+                    continue
+                min_col, min_row, max_col, max_row = range_boundaries(table.ref)
+                rows = worksheet.iter_rows(
+                    min_row=min_row,
+                    max_row=max_row,
+                    min_col=min_col,
+                    max_col=max_col,
+                    values_only=True,
+                )
+                columns = next(rows, ())
+                return pd.DataFrame(rows, columns=columns)
+        finally:
+            workbook.close()
+
+        location = (
+            f" in sheet {self.sheet_name!r}"
+            if self.sheet_name is not None
+            else ""
+        )
+        raise ValueError(f"Table {self.table_name!r} was not found{location}.")
+
+
+def _frame_to_records(frame: pd.DataFrame) -> list[Record]:
+    frame = frame.copy()
+    frame.columns = _unique_keys(list(frame.columns))
+    return [
+        {key: None if pd.isna(value) else value for key, value in row.items()}
+        for row in frame.to_dict(orient="records")
+    ]
+
+
+def _unique_keys(columns: list[Any]) -> list[str]:
+    keys: list[str] = []
+    counts: dict[str, int] = {}
+    for column in columns:
+        base = to_snake_case(column) or "column"
+        counts[base] = counts.get(base, 0) + 1
+        keys.append(base if counts[base] == 1 else f"{base}_{counts[base]}")
+    return keys
+
+
+def load_records(
+    file_path: str | Path,
+    *,
+    sheet_name: str | None = None,
+    table_name: str | None = None,
+) -> list[Record]:
+    """Load CSV or Excel rows as dictionaries with unique snake_case keys."""
+    return _RecordLoader(Path(file_path), sheet_name, table_name).load()
