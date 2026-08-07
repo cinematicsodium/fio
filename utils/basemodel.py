@@ -1,15 +1,11 @@
 from __future__ import annotations
-
 from pathlib import Path
 from typing import Any
-
 from pydantic import BaseModel as _BaseModel
 from typing_extensions import Self
-
-from fio1.typedefs import PathLike
-
 from .files import load_json, load_yaml, save_json, save_yaml
-from .formatting import normalize, to_json
+from .tools import json_str, normalize
+from .typedefs import PathLike
 
 FILE_OPERATIONS = {
     ".json": (load_json, save_json),
@@ -29,11 +25,10 @@ class BaseModel(_BaseModel):
         return cls.model_validate(data)
 
     def as_json(self) -> str:
-        self.model_validate()
-        return to_json(self.as_dict())
+        return json_str(self.as_dict())
 
     def as_dict(self) -> dict:
-        return normalize(self.model_dump())
+        return normalize(self.__dict__)
 
     def keys(self) -> list[str]:
         return list(self.as_dict().keys())

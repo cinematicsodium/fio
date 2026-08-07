@@ -1,9 +1,9 @@
 import shutil
 from pathlib import Path
-
+from typing import Iterable
 from rich import print, prompt
-
-from fio1.utils import BaseModel
+from ...utils.basemodel import BaseModel
+from ...utils.typedefs import PathLike
 
 DRY_RUN = True
 SOURCE_DIR: Path | str = Path()
@@ -26,7 +26,7 @@ def confirm():
     return prompt.Confirm.ask(f"{DRY_RUN=}. Continue?")
 
 
-def validate_dirs(src_dir: Path, dest_dir: Path):
+def validate_dirs(src_dir: PathLike, dest_dir: PathLike):
     src_dir = Path(src_dir).absolute()
     dest_dir = Path(dest_dir).absolute()
     if src_dir == dest_dir:
@@ -51,14 +51,14 @@ def validate_dirs(src_dir: Path, dest_dir: Path):
     return src_dir, dest_dir
 
 
-def validate_suffixes(target_suffixes: list[str]):
+def validate_suffixes(target_suffixes: Iterable[str]):
     suffixes = [str(sfx).lower() for sfx in target_suffixes if sfx]
     if not suffixes:
         raise ValueError("At least one non-empty target file suffix must be provided.")
     return suffixes
 
 
-def find_files(src_dir: Path, target_suffixes: list[str]):
+def find_files(src_dir: Path, target_suffixes: Iterable[str]):
     suffixes = validate_suffixes(target_suffixes)
     files = [
         file
@@ -74,37 +74,37 @@ def find_files(src_dir: Path, target_suffixes: list[str]):
 
 def valid_file(file: Path):
     text = str(file)
-    return "__" not in text or "pycache" not in text
+    return "__" not in text and "pycache" not in text
 
 
 def _move(file: Path, dest: Path):
     try:
         if DRY_RUN:
             return True
-        else:
-            shutil.move(file, dest)
-            return True
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(file, dest)
+        return True
     except Exception as exc:
         print(f"Failed to transfer {file!s} to {dest!s}: {exc}")
         return False
 
 
-def move_files(src_dir: Path | str, dest_dir: Path | str, target_suffixes: list[str]):
+def move_files(
+    src_dir: Path | str, dest_dir: Path | str, target_suffixes: Iterable[str]
+):
     print("Moving files...")
     if not confirm():
         raise KeyboardInterrupt
-    src_dir, dest_dir = validate_dirs(src_dir, dest_dir)
+    src_path, dest_path = validate_dirs(src_dir, dest_dir)
     print(
-        f"src_dir={str(src_dir)!r}/n"
-        f"dest_dir={str(dest_dir)!r}/n"
-        f"{target_suffixes=!r}"
+        f"src_dir={str(src_path)!r}\ndest_dir={str(dest_path)!r}\n{target_suffixes=!r}"
     )
-    files = find_files(src_dir, target_suffixes)
+    files = find_files(src_path, target_suffixes)
     results = TransferResults()
     results.total = len(files)
     for file in files:
-        rel = file.relative_to(src_dir)
-        dest = dest_dir / rel
+        rel = file.relative_to(src_path)
+        dest = dest_path / rel
         if not valid_file(file):
             print(f"Skipping invalid source file: {file}")
             results.skipped += 1

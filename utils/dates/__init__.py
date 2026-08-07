@@ -1,35 +1,29 @@
 from datetime import date, datetime
-from typing import Literal
-
-from fio1.utils.regex import RE_DATETIME
-
+from typing import Any
+from pandas import Timestamp
+from ..regex.patterns import RE_DATETIME, ErrorMode, RegexOp, resolve
 from .formats import DATETIME_FORMATS
 
-ReMethod = Literal["match", "search", "iter"]
+
+def now():
+    return datetime.now()
 
 
-def find_datetime(value: str, method: ReMethod) -> str | None:
-    if method == "match":
-        match = RE_DATETIME.match(value)
-    elif method == "search":
-        match = RE_DATETIME.search(value)
-    elif method == "iter":
-        match = next(iter(RE_DATETIME.finditer(value)), None)
-    else:
-        raise ValueError(f"Invalid regex method for RE_DATETIME: {method}")
-    return match.group() if match else None
+def find_datetime(value: Any, operation: RegexOp | str, error_mode: ErrorMode | str):
+    return resolve("RE_DATETIME", RE_DATETIME, value, operation, error_mode)
 
 
 def to_datetime(
-    value: str | datetime | date,
-    method: ReMethod = "match",
+    value: Any,
+    operation: RegexOp | str = "match",
+    error_mode: ErrorMode | str = "ignore",
     default: datetime | None = None,
 ) -> datetime | None:
-    if isinstance(value, (datetime, date)):
+    if isinstance(value, (datetime, date, Timestamp)):
         return datetime.fromisoformat(value.isoformat())
     if not isinstance(value, str):
         return default
-    dt_str = find_datetime(value, method)
+    dt_str = find_datetime(value, operation, error_mode)
     if dt_str:
         for dt_format in DATETIME_FORMATS:
             try:

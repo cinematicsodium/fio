@@ -1,4 +1,8 @@
 import re
+from typing import Any, Literal
+
+RegexOp = Literal["match", "search", "iter"]
+ErrorMode = Literal["strict", "ignore"]
 
 
 def _compile(
@@ -18,16 +22,41 @@ def _compile(
     return re.compile(pattern, default)
 
 
+def resolve(
+    regex_name: str,
+    regex: re.Pattern,
+    text: Any,
+    operation: RegexOp | str,
+    error_mode: ErrorMode | str,
+) -> str | None:
+    result: re.Match | None = None
+    if operation == "iter":
+        result = next(regex.finditer(text), None)
+    elif operation == "match":
+        result = regex.match(text)
+    else:
+        result = regex.search(text)
+    if result:
+        return result.group()
+    if error_mode == "ignore":
+        return None
+    raise ValueError(f"Match failed: value={text!r}, pattern={regex_name!r}")
+
+
 RE_ALNUM = _compile(r"[a-z]+|\d+")
 RE_WORD = _compile(r"\w+")
 RE_ALPHA = _compile(r"[a-z]+")
 RE_DIGITS = _compile(r"\d+")
 RE_ORDINAL = _compile(r"(?P<number>\d+)_*(?P<indicator>st|nd|rd|th)")
 RE_FLOAT = _compile(r"(?:-?\d+(?:\.\d+)?|/(\d+(?:\.\d+)?/))")
+RE_ENCLOSED = _compile(
+    r"[^\S\r\n]*?(?:\[[^\[\]\r\n]+\]|\([^()\r\n]+\)|\{[^{}\r\n]+\})[^\S\r\n]*?"
+)
 RE_WHITESPACE = _compile(r"\s+")
 RE_CAMEL_CASE = _compile(r"\b([A-Z]?[a-z]{2,})([A-Z][a-z]+)\b", ignorecase=False)
 _RE_NAME_PART = r"[\w'.-]+"
 RE_NAME = _compile(r"[\w\-\.,']+")
+RE_NAME_COMMA_SEPARATED = _compile(r"[\w\s]+,[\w\s]+")
 RE_NAME_ABBREVIATIONS = _compile(r"(?:[a-z0-9]\.)+")
 RE_NAME_CREDENTIALS = _compile(r"\b(?![Ss]t\.)[a-z]{2,4}\.(?:[a-z])?\.?")
 RE_NAME_UPPER_THIRD_CHAR = _compile(r"(?:[a-z]'[a-z]+|mc[a-z]+)")
@@ -36,7 +65,7 @@ RE_NAME_LAST_FIRST_MIDDLE = _compile(
     rf"""
     \s*
     (?P<last_name>[^,\s][^,]*?)
-    \s*,\s*
+    \s*\,\s*
     (?P<first_name>[\w'-]+)
     (?:
         \s+
@@ -48,7 +77,9 @@ RE_NAME_LAST_FIRST_MIDDLE = _compile(
     """,
     verbose=True,
 )
-RE_EMAIL = _compile(r"(?P<local>[\w\.'+-]*\w+)?@(?P<domain>(?:[\w-]+\.)+\w{2,})")
+RE_EMAIL = _compile(
+    r"(?P<email>(?P<local>[\w\.'+-]*\w+)?@(?P<domain>(?:[\w-]+\.)+\w{2,}))"
+)
 RE_DATETIME = _compile(
     r"""
     (?:
@@ -75,7 +106,7 @@ RE_DATETIME = _compile(
         )?
         |
         # Short date:
-        (?P<short_date>\d{2}/\d{2})
+        (?P<short_date>([01]\d|\b\d)\/(\d{,2}))
     )
     """,
     verbose=True,

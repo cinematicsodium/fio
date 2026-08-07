@@ -1,27 +1,68 @@
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
+
+import fio
+
+
+def _path_strings(path: Path):
+    return str(path), path.as_posix()
+
+
+def _to_pattern(path: Path) -> re.Pattern[str]:
+    escaped = re.escape(path.as_posix()).replace("/", r"[\\|\/]+")
+    return re.compile(rf"{escaped}[\\/]*")
 
 
 @dataclass(frozen=True)
 class CurrentDirectory:
-    path: Path = Path.cwd()
-    name: str = field(init=False)
-    str_path: str = field(init=False)
-    normalized_path: str = field(init=False)
-    patterns: list[re.Pattern] = field(init=False)
+    cwd: Path = Path.cwd()
 
-    def __post_init__(self):
-        object.__setattr__(self, "name", self.path.name)
-        object.__setattr__(self, "str_path", str(self.path))
-        object.__setattr__(self, "normalized_path", self.str_path.replace("\\", "/"))
-        paths = [self.str_path, self.normalized_path]
-        patterns = [re.compile(re.escape(path)) for path in paths]
-        object.__setattr__(self, "patterns", patterns)
-
-    def matches(self, text: str):
+    def match(self, text: str):
         return any(pattern.search(str(text)) for pattern in self.patterns)
+
+    @cached_property
+    def name(self):
+        return self.cwd.name
+
+    @cached_property
+    def paths(self):
+        return fio.sorted_unique(
+            (
+                self.cwd,
+                self.cwd.absolute(),
+                self.cwd.resolve(),
+                self.cwd.relative_to(self.cwd.parent),
+                self.cwd.parent,
+                self.cwd.parent.absolute(),
+                self.cwd.parent.resolve(),
+            ),
+            key=lambda p: len(p.as_posix()),
+            reverse=True,
+        )
+
+    @cached_property
+    def path_strings(self):
+        return fio.sorted_unique(
+            (
+                string
+                for strings in map(_path_strings, self.paths)
+                for string in strings
+            ),
+            key=len,
+            reverse=True,
+        )
+
+    @cached_property
+    def patterns(self):
+        return tuple(
+            fio.sorted_unique(
+                (_to_pattern(path) for path in self.paths),
+                key=lambda pat: len(pat.pattern),
+                reverse=True,
+            )
+        )
 
 
 _cwd = CurrentDirectory()
@@ -29,7 +70,7 @@ _cwd = CurrentDirectory()
 
 @dataclass
 class FioPath:
-    parent: Path = _cwd.path
+    parent: Path = _cwd.cwd
     dir_name: str = "files"
 
     @cached_property

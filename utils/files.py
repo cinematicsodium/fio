@@ -1,13 +1,10 @@
 import json
 from pathlib import Path
-from typing import Any
-
+from typing import Any, Iterable
 import yaml
-
-from fio1.constants import fiopath
-from fio1.typedefs import PathLike
-
-from .formatting import to_json, to_yaml
+from ..constants import fiopath
+from .tools import json_str, yaml_str
+from .typedefs import PathLike
 
 TXT_FILE = fiopath.txt_file
 JSON_FILE = fiopath.json_file
@@ -27,7 +24,7 @@ def read_text(file: PathLike = TXT_FILE) -> str:
 
 
 def write_text(data: Any, file: PathLike = TXT_FILE) -> str:
-    text = data if isinstance(data, str) else to_json(data)
+    text = data if isinstance(data, str) else json_str(data)
     path = Path(file)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -36,51 +33,58 @@ def write_text(data: Any, file: PathLike = TXT_FILE) -> str:
     return text
 
 
-def read_lines(
+def load_lines(
     file: PathLike = TXT_FILE,
+    *,
     strip: bool = False,
     remove_empty: bool = False,
     unique: bool = False,
-    sort_lines: bool = False,
+    sort: bool = False,
+    all: bool = False,
 ) -> list[str]:
+    if all:
+        strip, remove_empty, unique, sort = True, True, True, True
     text = read_text(file)
     lines: list[str] = []
+    seen: set[str] = set()
     for line in text.splitlines():
         if strip:
             line = line.strip()
         if remove_empty and not line:
             continue
-        if unique and lines.count(line):
-            continue
+        if unique:
+            if line in seen:
+                continue
+            seen.add(line)
         lines.append(line)
-    if sort_lines:
+    if sort:
         lines.sort()
     return lines
 
 
 def save_lines(
-    lines: list[Any],
+    lines: Iterable[Any],
     file: PathLike = TXT_FILE,
     remove_empty: bool = False,
     sort: bool = False,
 ) -> list[str]:
     strings = list(map(str, lines))
-    if lines:
-        if remove_empty:
-            strings = [string for string in strings if string]
-        if sort:
-            strings.sort()
+    if remove_empty:
+        strings = [string for string in strings if string]
+    if sort:
+        strings.sort()
+    if strings:
         text = "\n".join(strings)
         write_text(text, file)
     return strings
 
 
-def load_json(file: PathLike = JSON_FILE) -> dict | list | None:
+def load_json(file: PathLike = JSON_FILE) -> dict[Any, Any] | list[Any] | None:
     return json.loads(read_text(file).strip())
 
 
-def save_json(data: Any, file: PathLike = JSON_FILE) -> str:
-    text = to_json(data)
+def save_json(data: Any, file: PathLike = JSON_FILE, sort_keys=False) -> str:
+    text = json_str(data, sort_keys=sort_keys)
     return write_text(text, file)
 
 
@@ -90,6 +94,6 @@ def load_yaml(file: PathLike = YAML_FILE) -> dict | list | None:
     return data
 
 
-def save_yaml(data: Any, file: PathLike = YAML_FILE) -> dict | list | None:
-    text = to_yaml(data)
+def save_yaml(data: Any, file: PathLike = YAML_FILE, sort_keys=False) -> str:
+    text = yaml_str(data, sort_keys=sort_keys)
     return write_text(text, file)

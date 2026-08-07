@@ -1,16 +1,13 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
-
+from typing import Any, TypeAlias
 import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.utils.cell import range_boundaries
+from ...regex import to_snake_case
 
-from fio1.utils import to_snake_case
-
-Record = dict[str, Any]
+XLRecord: TypeAlias = dict[str, Any]
 _SUPPORTED = (".csv", ".xls", ".xlsm", ".xlsx")
-
 __all__ = ["load_records"]
 
 
@@ -20,7 +17,7 @@ class _RecordLoader:
     sheet_name: str | None = None
     table_name: str | None = None
 
-    def load(self) -> list[Record]:
+    def load(self) -> list[XLRecord]:
         self._validate()
         extension = self.path.suffix.lower()
         if extension == ".csv":
@@ -55,8 +52,8 @@ class _RecordLoader:
         return pd.read_excel(
             self.path,
             sheet_name=self.sheet_name or 0,
-            engine=engine,
-        )
+            engine=engine,  # type: ignore
+        )  # type: ignore
 
     def _read_table(self) -> pd.DataFrame:
         workbook = load_workbook(
@@ -87,22 +84,19 @@ class _RecordLoader:
                 return pd.DataFrame(rows, columns=columns)
         finally:
             workbook.close()
-
         location = (
-            f" in sheet {self.sheet_name!r}"
-            if self.sheet_name is not None
-            else ""
+            f" in sheet {self.sheet_name!r}" if self.sheet_name is not None else ""
         )
         raise ValueError(f"Table {self.table_name!r} was not found{location}.")
 
 
-def _frame_to_records(frame: pd.DataFrame) -> list[Record]:
-    frame = frame.copy()
+def _frame_to_records(frame: pd.DataFrame) -> list[XLRecord]:
     frame.columns = _unique_keys(list(frame.columns))
-    return [
+    records = [
         {key: None if pd.isna(value) else value for key, value in row.items()}
         for row in frame.to_dict(orient="records")
     ]
+    return records  # type: ignore
 
 
 def _unique_keys(columns: list[Any]) -> list[str]:
@@ -120,6 +114,6 @@ def load_records(
     *,
     sheet_name: str | None = None,
     table_name: str | None = None,
-) -> list[Record]:
+) -> list[XLRecord]:
     """Load CSV or Excel rows as dictionaries with unique snake_case keys."""
     return _RecordLoader(Path(file_path), sheet_name, table_name).load()

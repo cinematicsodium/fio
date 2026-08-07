@@ -2,11 +2,15 @@ import random
 from collections import Counter
 from itertools import combinations
 from numbers import Real
-from typing import Iterable
+from typing import Iterable, TypeAlias
+from ..basemodel import BaseModel
 
-from fio1.typedefs import Combination, Number, NumberGroup, OccurrenceLimits
-from fio1.utils.basemodel import BaseModel
-
+MaxCount: TypeAlias = int
+NumberType: TypeAlias = int | float
+NumberGroup: TypeAlias = tuple[NumberType, ...]
+Combination: TypeAlias = NumberGroup
+NumberGroups: TypeAlias = list[NumberGroup]
+OccurrenceLimits: TypeAlias = dict[NumberType, MaxCount]
 MAX_VALUES_LEN = 30
 MAX_COMBINATIONS = 2**MAX_VALUES_LEN
 
@@ -17,27 +21,25 @@ class GroupCombinations(BaseModel):
 
 
 def find_combinations(
-    values: Iterable[Number],
-    target: Number,
+    values: Iterable[NumberType],
+    target: NumberType,
     min_size: int = 1,
     max_size: int | None = None,
-    occurrence_limits: OccurrenceLimits | None = None,
 ) -> GroupCombinations:
     """Return target-sum combinations, with an optional occurrence-limited subset."""
     values = _check_numbers(target, values)
+    occurrence_limits: OccurrenceLimits = dict(Counter(values))
     _check_limits(occurrence_limits)
     max_size = _check_sizes(len(values), min_size, max_size)
     matches = _matches(values, target, min_size, max_size)
-    limited_matches = (
-        _limit(matches, occurrence_limits) if occurrence_limits is not None else []
-    )
+    limited_matches = _limit(matches, occurrence_limits)
     return GroupCombinations(matches=matches, limited_matches=limited_matches)
 
 
 def generate_combinations(
-    target: Number,
-    min_value: Number = 1,
-    max_value: Number | None = None,
+    target: NumberType,
+    min_value: NumberType = 1,
+    max_value: NumberType | None = None,
     random_values: bool = True,
     min_size: int = 2,
     max_size: int | None = None,
@@ -47,17 +49,17 @@ def generate_combinations(
     return find_combinations(values, target, min_size, max_size).matches
 
 
-def _max(max_value: Number | None, target: Number) -> Number:
+def _max(max_value: NumberType | None, target: NumberType) -> NumberType:
     return target if max_value is None else min(max_value, target)
 
 
 def _values(
-    min_value: Number,
-    max_value: Number,
+    min_value: NumberType,
+    max_value: NumberType,
     random_values: bool,
 ) -> list[int]:
     if random_values:
-        range_length = int(max_value - min_value) + 1
+        range_length = min(int(max_value - min_value) + 1, MAX_VALUES_LEN)
         values = [
             random.randint(int(min_value), int(max_value)) for _ in range(range_length)
         ]
@@ -66,7 +68,9 @@ def _values(
     return values[:MAX_VALUES_LEN]
 
 
-def _check_numbers(target: Number, values: Iterable[Number]) -> list[Number]:
+def _check_numbers(
+    target: NumberType, values: Iterable[NumberType]
+) -> list[NumberType]:
     values = list(values)
     if not isinstance(target, Real):
         raise TypeError("target must be a real number")
@@ -110,8 +114,8 @@ def _check_limits(
 
 
 def _matches(
-    values: list[Number],
-    target: Number,
+    values: list[NumberType],
+    target: NumberType,
     min_size: int,
     max_size: int,
 ) -> list[NumberGroup]:
@@ -128,7 +132,7 @@ def _limit(
     groups: list[NumberGroup],
     occurrence_limits: OccurrenceLimits,
 ) -> list[NumberGroup]:
-    used: Counter[Number] = Counter()
+    used: Counter[NumberType] = Counter()
     accepted: list[NumberGroup] = []
     for group in groups:
         counts = Counter(group)
@@ -139,8 +143,8 @@ def _limit(
 
 
 def _fits_limits(
-    counts: Counter[Number],
-    used: Counter[Number],
+    counts: Counter[NumberType],
+    used: Counter[NumberType],
     occurrence_limits: OccurrenceLimits,
 ) -> bool:
     return all(

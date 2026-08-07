@@ -1,19 +1,25 @@
-from pathlib import Path
+from typing import Any
+from ..constants import _cwd
+from .regex.patterns import RE_PATH
+from .typedefs import Path, PathLike
 
-from fio1.constants import _cwd
-from fio1.typedefs import AbsolutePath, PathLike
-from fio1.utils.regex import RE_PATH
 
-
-def to_path(path: PathLike) -> AbsolutePath:
+def to_path(path: PathLike) -> Path:
     return Path(path).absolute()
 
 
-def is_path(text: str):
-    if not RE_PATH.match(text):
-        return False
-    return _cwd.matches(text)
+def is_path(value: Any):
+    return isinstance(value, Path) or (
+        isinstance(value, str)
+        and (
+            RE_PATH.match(value) is not None
+            or any(pattern.search(value) for pattern in _cwd.patterns)
+        )
+    )
 
 
 def format_path(path: PathLike):
-    return str(path).replace(_cwd.str_path, "").replace(_cwd.normalized_path, "")
+    result = str(path)
+    for pattern in _cwd.patterns:
+        result = pattern.sub("", result)
+    return result if "\n" in result else result.replace("\\", "/")
