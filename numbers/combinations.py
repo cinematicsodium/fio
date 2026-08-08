@@ -30,7 +30,6 @@ def find_combinations(
     """Return target-sum combinations, with an optional occurrence-limited subset."""
     values = _check_numbers(target, values)
     occurrence_limits: OccurrenceLimits = dict(Counter(values))
-    _check_limits(occurrence_limits)
     max_size = _check_sizes(len(values), min_size, max_size)
     matches = _matches(values, target, min_size, max_size)
     limited_matches = _limit(matches, occurrence_limits)
@@ -98,20 +97,6 @@ def _check_sizes(
     if limit < min_size:
         raise ValueError("max_size must be greater than or equal to min_size")
     return limit
-
-
-def _check_limits(
-    occurrence_limits: OccurrenceLimits | None,
-) -> None:
-    if occurrence_limits is None:
-        return
-    for number, limit in occurrence_limits.items():
-        if not isinstance(number, Real):
-            raise TypeError("occurrence limit keys must be real numbers")
-        if not isinstance(limit, int) or isinstance(limit, bool):
-            raise TypeError("occurrence limits must be integers")
-        if limit < 0:
-            raise ValueError("occurrence limits must be zero or greater")
 
 
 def _matches(

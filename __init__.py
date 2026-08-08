@@ -38,11 +38,7 @@ from .regex import (
     to_snake_case,
 )
 from .text import (
-    clean_name,
     normalize,
-    parse_first_last,
-    parse_last_first,
-    parse_name,
     sorted_unique,
     uuid_str,
 )
@@ -51,7 +47,6 @@ ic = _ic
 inspect = rich.inspect
 rprint = rich.print
 __all__ = [
-    "clean_name",
     "extract_alnums",
     "extract_alphas",
     "extract_digits",
@@ -74,9 +69,6 @@ __all__ = [
     "load",
     "normalize",
     "now",
-    "parse_first_last",
-    "parse_last_first",
-    "parse_name",
     "pp",
     "pprint",
     "load_lines",

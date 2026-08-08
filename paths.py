@@ -2,10 +2,10 @@ from typing import Any
 
 from .constants import _cwd
 from .regex.patterns import RE_PATH
-from .types import Path, PathLike
+from .types import AbsolutePath, Path, PathLike
 
 
-def to_path(path: PathLike) -> Path:
+def to_path(path: PathLike) -> AbsolutePath:
     return Path(path).absolute()
 
 
@@ -22,5 +22,8 @@ def is_path(value: Any):
 def format_path(path: PathLike):
     result = str(path)
     for pattern in _cwd.patterns:
-        result = pattern.sub("", result)
-    return result if "\n" in result else result.replace("\\", "/")
+        if (match := pattern.match(result)) is not None:
+            result = result.replace(match.group(), "").replace("\\", "/").lstrip("/")
+        else:
+            result = pattern.sub("", result)
+    return result
