@@ -3,7 +3,8 @@ from collections import Counter
 from itertools import combinations
 from numbers import Real
 from typing import Iterable, TypeAlias
-from ..basemodel import BaseModel
+
+from ..models import BaseModel
 
 MaxCount: TypeAlias = int
 NumberType: TypeAlias = int | float

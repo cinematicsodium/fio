@@ -1,5 +1,6 @@
 from typing import Any
-from ..typedefs import LowerStr
+
+from ..types import LowerStr
 from .patterns import (
     RE_ALNUM,
     RE_ALPHA,

@@ -7,11 +7,7 @@ from .combinations import (
     find_combinations,
     generate_combinations,
 )
-from .conversion import (
-    find_float,
-    to_float,
-    to_int,
-)
+from .conversion import find_float, to_float, to_int
 
 __all__ = [
     "Combination",

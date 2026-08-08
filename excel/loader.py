@@ -1,10 +1,12 @@
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypeAlias
+
 import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.utils.cell import range_boundaries
-from ...regex import to_snake_case
+
+from ..regex import to_snake_case
 
 XLRecord: TypeAlias = dict[str, Any]
 _SUPPORTED = (".csv", ".xls", ".xlsm", ".xlsx")

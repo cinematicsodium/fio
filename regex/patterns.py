@@ -1,6 +1,7 @@
 import re
 from typing import Any, Literal
 
+
 RegexOp = Literal["match", "search", "iter"]
 ErrorMode = Literal["strict", "ignore"]
 

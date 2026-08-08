@@ -1,6 +1,7 @@
 from typing import Any
+
 from ..regex.patterns import RE_FLOAT
-from ..typedefs import NUMERIC
+from ..types import NUMERIC
 
 
 def find_float(value: str) -> str | None:

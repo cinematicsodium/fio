@@ -23,7 +23,7 @@ from .patterns import (
     RE_WHITESPACE,
     RE_WORD,
 )
-from .tools import (
+from .transforms import (
     clean_ordinals,
     extract_alnums,
     extract_alphas,

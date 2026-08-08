@@ -3,8 +3,6 @@ from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 
-import fio
-
 
 def _path_strings(path: Path):
     return str(path), path.as_posix()
@@ -28,37 +26,41 @@ class CurrentDirectory:
 
     @cached_property
     def paths(self):
-        return fio.sorted_unique(
-            (
-                self.cwd,
-                self.cwd.absolute(),
-                self.cwd.resolve(),
-                self.cwd.relative_to(self.cwd.parent),
-                self.cwd.parent,
-                self.cwd.parent.absolute(),
-                self.cwd.parent.resolve(),
-            ),
-            key=lambda p: len(p.as_posix()),
-            reverse=True,
+        return tuple(
+            sorted(
+                {
+                    self.cwd,
+                    self.cwd.absolute(),
+                    self.cwd.resolve(),
+                    self.cwd.relative_to(self.cwd.parent),
+                    self.cwd.parent,
+                    self.cwd.parent.absolute(),
+                    self.cwd.parent.resolve(),
+                },
+                key=lambda p: len(p.as_posix()),
+                reverse=True,
+            )
         )
 
     @cached_property
     def path_strings(self):
-        return fio.sorted_unique(
-            (
-                string
-                for strings in map(_path_strings, self.paths)
-                for string in strings
-            ),
-            key=len,
-            reverse=True,
+        return tuple(
+            sorted(
+                {
+                    string
+                    for strings in map(_path_strings, self.paths)
+                    for string in strings
+                },
+                key=len,
+                reverse=True,
+            )
         )
 
     @cached_property
     def patterns(self):
         return tuple(
-            fio.sorted_unique(
-                (_to_pattern(path) for path in self.paths),
+            sorted(
+                {_to_pattern(path) for path in self.paths},
                 key=lambda pat: len(pat.pattern),
                 reverse=True,
             )
