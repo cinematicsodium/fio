@@ -1,6 +1,7 @@
 """Convenience exports for file, text, date, and number utilities."""
 
 import rich
+from faker import Faker
 from icecream import ic as _ic
 
 from . import regex, types
@@ -48,6 +49,7 @@ from .text import (
 ic = _ic
 inspect = rich.inspect
 rprint = rich.print
+random = fake = Faker()
 __all__ = [
     "JSON_FILE",
     "TXT_FILE",
@@ -57,6 +59,7 @@ __all__ = [
     "extract_alphas",
     "extract_digits",
     "extract_words",
+    "fake",
     "find_combinations",
     "find_datetime",
     "find_email",
@@ -76,6 +79,7 @@ __all__ = [
     "now",
     "pp",
     "pprint",
+    "random",
     "read_text",
     "regex",
     "rprint",

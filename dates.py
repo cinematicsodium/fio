@@ -41,7 +41,7 @@ def now():
     datetime.datetime
         Current local date and time.
     """
-    return datetime.now()
+    return datetime.now()  # ruff: ignore[DTZ005]
 
 
 def find_datetime(value: Any, operation: RegexOp | str, error_mode: ErrorMode | str):
@@ -106,7 +106,7 @@ def to_datetime(
     if dt_str:
         for dt_format in DATETIME_FORMATS:
             try:
-                return datetime.strptime(dt_str, dt_format)
+                return datetime.strptime(dt_str, dt_format)  # ruff: ignore[DTZ007]
             except ValueError:
                 pass
     return default

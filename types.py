@@ -3,9 +3,9 @@
 from pathlib import Path
 from typing import Annotated, Any, TypeAlias, TypeVar
 
-from pydantic import AfterValidator, BeforeValidator, StringConstraints
+from pydantic import BeforeValidator, StringConstraints
 
-T = TypeVar("T", covariant=True)
+T_co = TypeVar("T_co", covariant=True)
 K = TypeVar("K")
 
 
@@ -21,16 +21,8 @@ def _fmt_int_str(value: Any) -> str:
         return value
     try:
         return str(int(float(value)))
-    except Exception:
+    except Exception:  # noqa: BLE001
         return value
-
-
-def _fmt_name_str(value: Any) -> str:
-    from .text import parse_name
-
-    value = _resolve_none(value)
-    parsed = parse_name(value)
-    return str(parsed) if parsed.is_structured else value
 
 
 def _fmt_email_str(value: Any):
@@ -46,7 +38,6 @@ _NoneValidator = BeforeValidator(_resolve_none)
 
 UpperStr = Annotated[str, _UpperConstraints, _NoneValidator]
 LowerStr = Annotated[str, _LowerConstraints, _NoneValidator]
-NameStr = Annotated[UpperStr, AfterValidator(_fmt_name_str)]
 EmailStr = Annotated[LowerStr, BeforeValidator(_fmt_email_str)]
 IntStr = Annotated[str, BeforeValidator(_fmt_int_str)]
 

@@ -10,7 +10,7 @@ from typing import Any
 
 from .paths import format_path, is_path
 from .regex import RE_ALNUM
-from .types import SCALAR, K, ScalarType, T, UpperStr
+from .types import SCALAR, K, ScalarType, T_co, UpperStr
 
 NAMESPACE = uuid.NAMESPACE_DNS
 
@@ -87,11 +87,11 @@ def sort_dict(mapping: Mapping[K, Any]) -> dict[K, Any]:
 
 
 def sort_items(
-    items: Iterable[T],
+    items: Iterable[T_co],
     *,
-    key: Callable[[T], K] | None = None,
+    key: Callable[[T_co], K] | None = None,
     reverse: bool = False,
-) -> list[T]:
+) -> list[T_co]:
     """Sort items with a deterministic fallback for incomparable values.
 
     Parameters
@@ -139,7 +139,7 @@ def uuid_str(value: Any, max_chars: int | None = None) -> UpperStr:
     return (cleaned if max_chars is None else cleaned[:max_chars]).upper()
 
 
-def unique(items: Iterable[T]) -> list[T]:
+def unique(items: Iterable[T_co]) -> list[T_co]:
     """Return unique items, including unhashable values.
 
     Parameters
@@ -154,17 +154,17 @@ def unique(items: Iterable[T]) -> list[T]:
     """
     try:
         result = set(items)
-    except Exception:
+    except TypeError:
         result = {hash(repr(item)): item for item in items}.values()
     return list(result)
 
 
 def sorted_unique(
-    items: Iterable[T],
+    items: Iterable[T_co],
     *,
-    key: Callable[[T], K] | None = None,
+    key: Callable[[T_co], K] | None = None,
     reverse: bool = False,
-) -> tuple[T, ...]:
+) -> tuple[T_co, ...]:
     """Return unique items in sorted order.
 
     Parameters

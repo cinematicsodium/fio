@@ -1,7 +1,7 @@
 """Default paths and current-directory metadata."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
 
@@ -25,7 +25,7 @@ class CurrentDirectory:
         Current working directory captured when the instance is created.
     """
 
-    cwd: Path = Path.cwd()
+    cwd: Path = field(default_factory=Path.cwd)
 
     def match(self, text: str):
         """Return whether text contains a known current-directory path.

@@ -530,7 +530,7 @@ def _move(file: Path, dest: Path):
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(file, dest)
         return True
-    except Exception as exc:
+    except Exception as exc:  # ruff: ignore[BLE001]
         print(f"Failed to transfer {file!s} to {dest!s}: {exc}")
         return False
 
@@ -586,7 +586,7 @@ def main():
     try:
         results = move_files(SOURCE_DIR, DEST_DIR, TARGET_SUFFIXES)
         print(results.as_json())
-    except Exception as exc:
+    except Exception as exc:  # ruff: ignore[BLE001]
         print(f"An error occurred: {exc}")
     except KeyboardInterrupt:
         print("Operation cancelled by user.")

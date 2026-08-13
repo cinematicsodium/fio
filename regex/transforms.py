@@ -25,9 +25,7 @@ def extract_alnums(value: str, out: type[list] = list) -> list[str]: ...
 def extract_alnums(value: str, out: type[str]) -> str: ...
 
 
-def extract_alnums(
-    value: str, out: type[list] | type[str] = list
-) -> list[str] | str:
+def extract_alnums(value: str, out: type[list] | type[str] = list) -> list[str] | str:
     """Extract alphabetic and numeric runs.
 
     Parameters
@@ -54,9 +52,7 @@ def extract_alphas(value: str, out: type[list] = list) -> list[str]: ...
 def extract_alphas(value: str, out: type[str]) -> str: ...
 
 
-def extract_alphas(
-    value: str, out: type[list] | type[str] = list
-) -> list[str] | str:
+def extract_alphas(value: str, out: type[list] | type[str] = list) -> list[str] | str:
     """Extract alphabetic runs.
 
     Parameters
@@ -83,9 +79,7 @@ def extract_digits(value: str, out: type[list] = list) -> list[str]: ...
 def extract_digits(value: str, out: type[str]) -> str: ...
 
 
-def extract_digits(
-    value: str, out: type[list] | type[str] = list
-) -> list[str] | str:
+def extract_digits(value: str, out: type[list] | type[str] = list) -> list[str] | str:
     """Extract digit runs.
 
     Parameters
@@ -112,9 +106,7 @@ def extract_words(value: str, out: type[list] = list) -> list[str]: ...
 def extract_words(value: str, out: type[str]) -> str: ...
 
 
-def extract_words(
-    value: str, out: type[list] | type[str] = list
-) -> list[str] | str:
+def extract_words(value: str, out: type[list] | type[str] = list) -> list[str] | str:
     """Extract word-character runs.
 
     Parameters
