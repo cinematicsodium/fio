@@ -4,7 +4,6 @@ import json
 import shutil
 from collections.abc import Callable, Iterable
 from pathlib import Path
-from pprint import pprint as _pprint
 from typing import Any
 
 import yaml
@@ -94,31 +93,26 @@ def _fmt_str(obj: Any, func: Callable[[Any], str]) -> str:
         return str(obj)
 
 
-def pprint(*objs: Any, sort_keys: bool = False):
+def pprint(*objs: Any):
     """Pretty-print one or more objects.
 
     Parameters
     ----------
     *objs : Any
         Objects to print.
-    sort_keys : bool, default=False
-        Whether to sort dictionary keys.
     """
-    for obj in objs:
-        _pprint(obj, indent=4, sort_dicts=sort_keys)
+    print(*objs)
 
 
-def pp(*objs: Any, sort_keys: bool = False):
+def pp(*objs: Any):
     """Pretty-print one or more objects.
 
     Parameters
     ----------
     *objs : Any
         Objects to print.
-    sort_keys : bool, default=False
-        Whether to sort dictionary keys.
     """
-    pprint(*objs, sort_keys=sort_keys)
+    print(*objs)
 
 
 def jprint(obj: Any) -> None:
