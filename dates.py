@@ -1,3 +1,5 @@
+"""Date and datetime parsing utilities."""
+
 from datetime import date, datetime
 from typing import Any
 
@@ -32,10 +34,38 @@ DATETIME_FORMATS = [
 
 
 def now():
+    """Return the current local date and time.
+
+    Returns
+    -------
+    datetime.datetime
+        Current local date and time.
+    """
     return datetime.now()
 
 
 def find_datetime(value: Any, operation: RegexOp | str, error_mode: ErrorMode | str):
+    """Extract a datetime-like substring from a value.
+
+    Parameters
+    ----------
+    value : Any
+        Value searched by the datetime regular expression.
+    operation : {"match", "search", "iter"}
+        Regular-expression operation to perform.
+    error_mode : {"strict", "ignore"}
+        Whether a failed match raises an error or returns ``None``.
+
+    Returns
+    -------
+    str or None
+        Matching datetime text, or ``None`` when ignored.
+
+    Raises
+    ------
+    ValueError
+        If no match is found in strict mode.
+    """
     return resolve("RE_DATETIME", RE_DATETIME, value, operation, error_mode)
 
 
@@ -45,6 +75,29 @@ def to_datetime(
     error_mode: ErrorMode | str = "ignore",
     default: datetime | None = None,
 ) -> datetime | None:
+    """Convert a supported value to a datetime.
+
+    Parameters
+    ----------
+    value : Any
+        Date, datetime, pandas timestamp, or text to convert.
+    operation : {"match", "search", "iter"}, default="match"
+        Regular-expression operation used to locate datetime text.
+    error_mode : {"strict", "ignore"}, default="ignore"
+        Whether a failed match raises an error or returns the default.
+    default : datetime.datetime or None, default=None
+        Value returned when conversion is not possible.
+
+    Returns
+    -------
+    datetime.datetime or None
+        Converted datetime or the supplied default.
+
+    Raises
+    ------
+    ValueError
+        If no datetime text is found in strict mode.
+    """
     if isinstance(value, (datetime, date, Timestamp)):
         return datetime.fromisoformat(value.isoformat())
     if not isinstance(value, str):

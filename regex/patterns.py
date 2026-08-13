@@ -1,6 +1,7 @@
+"""Compiled regular expressions and match resolution."""
+
 import re
 from typing import Any, Literal
-
 
 RegexOp = Literal["match", "search", "iter"]
 ErrorMode = Literal["strict", "ignore"]
@@ -30,6 +31,31 @@ def resolve(
     operation: RegexOp | str,
     error_mode: ErrorMode | str,
 ) -> str | None:
+    """Run a regular-expression operation and resolve its result.
+
+    Parameters
+    ----------
+    regex_name : str
+        Pattern name included in failure messages.
+    regex : re.Pattern
+        Compiled pattern to apply.
+    text : Any
+        Value searched by the pattern.
+    operation : {"match", "search", "iter"}
+        Matching operation. ``iter`` returns the first iterative match.
+    error_mode : {"strict", "ignore"}
+        Whether a failed match raises an error or returns ``None``.
+
+    Returns
+    -------
+    str or None
+        Matched text, or ``None`` when ignored.
+
+    Raises
+    ------
+    ValueError
+        If no match is found in strict mode.
+    """
     result: re.Match | None = None
     if operation == "iter":
         result = next(regex.finditer(text), None)

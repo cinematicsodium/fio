@@ -1,3 +1,5 @@
+"""Load CSV and Excel data into normalized records."""
+
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, TypeAlias
@@ -117,5 +119,27 @@ def load_records(
     sheet_name: str | None = None,
     table_name: str | None = None,
 ) -> list[XLRecord]:
-    """Load CSV or Excel rows as dictionaries with unique snake_case keys."""
+    """Load CSV or Excel rows as dictionaries with unique snake_case keys.
+
+    Parameters
+    ----------
+    file_path : str or pathlib.Path
+        CSV or Excel file to load.
+    sheet_name : str or None, optional
+        Worksheet to load. The first worksheet is used by default.
+    table_name : str or None, optional
+        Named Excel table to load.
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        Row records with unique, normalized column names.
+
+    Raises
+    ------
+    FileNotFoundError
+        If the input file does not exist.
+    ValueError
+        If the file type or requested sheet/table options are invalid.
+    """
     return _RecordLoader(Path(file_path), sheet_name, table_name).load()

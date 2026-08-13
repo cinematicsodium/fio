@@ -1,9 +1,12 @@
+"""Normalize, sort, deduplicate, and identify values."""
+
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable, Collection, Iterable, Mapping
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, Collection, Iterable, Mapping
+from typing import Any
 
 from .paths import format_path, is_path
 from .regex import RE_ALNUM
@@ -13,6 +16,20 @@ NAMESPACE = uuid.NAMESPACE_DNS
 
 
 def normalize(obj: Any, sort_keys: bool = False) -> Any:
+    """Convert an object to JSON- and YAML-friendly values.
+
+    Parameters
+    ----------
+    obj : Any
+        Object to normalize recursively.
+    sort_keys : bool, default=False
+        Accepted for serializer compatibility.
+
+    Returns
+    -------
+    Any
+        Normalized scalar, mapping, sequence, or string representation.
+    """
     if isinstance(obj, Enum):
         return normalize(obj.value)
     if isinstance(obj, Path):
@@ -27,10 +44,34 @@ def normalize(obj: Any, sort_keys: bool = False) -> Any:
 
 
 def clean_scalar(obj: ScalarType):
+    """Format path-like strings while preserving other scalar values.
+
+    Parameters
+    ----------
+    obj : bool, float, str, int, or None
+        Scalar value to clean.
+
+    Returns
+    -------
+    Any
+        Formatted path string or the original scalar.
+    """
     return format_path(obj) if isinstance(obj, str) and is_path(obj) else obj
 
 
 def sort_dict(mapping: Mapping[K, Any]) -> dict[K, Any]:
+    """Recursively sort a mapping and nested collections.
+
+    Parameters
+    ----------
+    mapping : Mapping
+        Mapping to sort.
+
+    Returns
+    -------
+    dict
+        Recursively sorted dictionary.
+    """
     return {
         key: (
             sort_dict(value)
@@ -51,6 +92,22 @@ def sort_items(
     key: Callable[[T], K] | None = None,
     reverse: bool = False,
 ) -> list[T]:
+    """Sort items with a deterministic fallback for incomparable values.
+
+    Parameters
+    ----------
+    items : Iterable[T]
+        Values to sort.
+    key : Callable or None, optional
+        Optional function used to extract comparison keys.
+    reverse : bool, default=False
+        Whether to sort in descending order.
+
+    Returns
+    -------
+    list[T]
+        Sorted values.
+    """
     values = list(items)
     try:
         return sorted(values, key=key, reverse=reverse)  # type: ignore
@@ -63,12 +120,38 @@ def sort_items(
 
 
 def uuid_str(value: Any, max_chars: int | None = None) -> UpperStr:
+    """Create a deterministic uppercase identifier from a value.
+
+    Parameters
+    ----------
+    value : Any
+        Value used to generate a namespace UUID.
+    max_chars : int or None, default=None
+        Maximum number of alphanumeric characters to return.
+
+    Returns
+    -------
+    str
+        Deterministic uppercase identifier without punctuation.
+    """
     uuid5 = uuid.uuid5(NAMESPACE, str(value))
     cleaned = "".join(RE_ALNUM.findall(str(uuid5))).upper()
     return (cleaned if max_chars is None else cleaned[:max_chars]).upper()
 
 
 def unique(items: Iterable[T]) -> list[T]:
+    """Return unique items, including unhashable values.
+
+    Parameters
+    ----------
+    items : Iterable[T]
+        Values to deduplicate.
+
+    Returns
+    -------
+    list[T]
+        Unique values.
+    """
     try:
         result = set(items)
     except Exception:
@@ -82,4 +165,20 @@ def sorted_unique(
     key: Callable[[T], K] | None = None,
     reverse: bool = False,
 ) -> tuple[T, ...]:
+    """Return unique items in sorted order.
+
+    Parameters
+    ----------
+    items : Iterable[T]
+        Values to deduplicate and sort.
+    key : Callable or None, optional
+        Optional function used to extract comparison keys.
+    reverse : bool, default=False
+        Whether to sort in descending order.
+
+    Returns
+    -------
+    tuple[T, ...]
+        Unique values in sorted order.
+    """
     return tuple(sort_items(unique(items), key=key, reverse=reverse))

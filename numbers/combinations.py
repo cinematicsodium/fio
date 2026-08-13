@@ -1,8 +1,11 @@
+"""Generate and select target-sum number combinations."""
+
 import random
 from collections import Counter
+from collections.abc import Iterable
 from itertools import combinations
 from numbers import Real
-from typing import Iterable, TypeAlias
+from typing import TypeAlias
 
 from ..models import BaseModel
 
@@ -17,6 +20,16 @@ MAX_COMBINATIONS = 2**MAX_VALUES_LEN
 
 
 class GroupCombinations(BaseModel):
+    """Target-sum matches before and after occurrence limiting.
+
+    Attributes
+    ----------
+    matches : list[tuple[int | float, ...]]
+        All unique target-sum combinations.
+    limited_matches : list[tuple[int | float, ...]]
+        Greedily selected matches respecting cumulative value occurrences.
+    """
+
     matches: list[NumberGroup]
     limited_matches: list[NumberGroup]
 
@@ -27,7 +40,31 @@ def find_combinations(
     min_size: int = 1,
     max_size: int | None = None,
 ) -> GroupCombinations:
-    """Return target-sum combinations, with an optional occurrence-limited subset."""
+    """Find target-sum combinations and an occurrence-limited subset.
+
+    Parameters
+    ----------
+    values : Iterable[int | float]
+        Values available for combinations.
+    target : int or float
+        Required sum for each combination.
+    min_size : int, default=1
+        Minimum number of values in a combination.
+    max_size : int or None, default=None
+        Maximum number of values, bounded by the input length.
+
+    Returns
+    -------
+    GroupCombinations
+        All matches and the subset respecting cumulative input occurrences.
+
+    Raises
+    ------
+    TypeError
+        If the target or an input value is not a real number.
+    ValueError
+        If sizes are invalid or more than 30 values are supplied.
+    """
     values = _check_numbers(target, values)
     occurrence_limits: OccurrenceLimits = dict(Counter(values))
     max_size = _check_sizes(len(values), min_size, max_size)
@@ -44,6 +81,33 @@ def generate_combinations(
     min_size: int = 2,
     max_size: int | None = None,
 ) -> list[Combination]:
+    """Generate candidate values and return their target-sum combinations.
+
+    Parameters
+    ----------
+    target : int or float
+        Required sum for each combination.
+    min_value : int or float, default=1
+        Smallest generated value.
+    max_value : int or float or None, default=None
+        Largest generated value. Defaults to the target.
+    random_values : bool, default=True
+        Generate random values instead of a consecutive range.
+    min_size : int, default=2
+        Minimum number of values in a combination.
+    max_size : int or None, default=None
+        Maximum number of values in a combination.
+
+    Returns
+    -------
+    list[tuple[int | float, ...]]
+        Unique target-sum combinations.
+
+    Raises
+    ------
+    ValueError
+        If the generated range or requested sizes are invalid.
+    """
     max_value = _max(max_value, target)
     values = _values(min_value, max_value, random_values)
     return find_combinations(values, target, min_size, max_size).matches
