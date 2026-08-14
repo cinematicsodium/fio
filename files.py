@@ -115,26 +115,26 @@ def pp(*objs: Any):
     print(*objs)
 
 
-def jprint(obj: Any) -> None:
+def jprint(*objs: Any) -> None:
     """Print an object as JSON when possible.
 
     Parameters
     ----------
-    obj : Any
-        Object to print.
+    *objs : Any
+        Objects to print.
     """
-    print(_fmt_str(obj, json_str))
+    print(*(_fmt_str(obj, json_str) for obj in objs))
 
 
-def yprint(obj: Any) -> None:
+def yprint(*objs: Any) -> None:
     """Print an object as YAML when possible.
 
     Parameters
     ----------
-    obj : Any
-        Object to print.
+    *objs : Any
+        Objects to print.
     """
-    print(_fmt_str(obj, yaml_str))
+    print(*(_fmt_str(obj, yaml_str) for obj in objs))
 
 
 def load(file: PathLike) -> str:
