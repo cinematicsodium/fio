@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from .constants import _cwd
+from .constants import fiopath
 from .regex.patterns import RE_PATH
 from .types import AbsolutePath, Path, PathLike
 
@@ -39,18 +39,50 @@ def is_path(value: Any):
     return isinstance(value, Path) or (
         isinstance(value, str)
         and (
-            RE_PATH.match(value) is not None
-            or any(pattern.search(value) for pattern in _cwd.patterns)
+            bool(RE_PATH.match(value))
+            or any(pattern.search(value) for pattern in fiopath.cwd_patterns)
         )
     )
 
 
-def format_path(path: PathLike):
+def _normalize_path(value: PathLike):
+    """
+    Normalize a path-like value to a POSIX-style path.
+
+    Parameters
+    ----------
+    value : PathLike
+        Path-like value to normalize.
+
+    Returns
+    -------
+    str or None
+        The normalized POSIX-style path or ``None``
+    """
+    if isinstance(value, str):
+        value = value.replace("\\", "/")
+        if "\n" in value:
+            return None
+
+    path = Path(value)
+    resolved = path.resolve()
+    path = resolved if resolved.exists() else path
+    if not path.exists():
+        return None
+
+    for variant in fiopath.cwd_variants:
+        if path.is_relative_to(variant):
+            return path.relative_to(variant).as_posix()
+
+    return path.as_posix()
+
+
+def format_path(value: PathLike):
     """Remove known current-directory prefixes from a path.
 
     Parameters
     ----------
-    path : str or pathlib.Path
+    value : str or pathlib.Path
         Path to format.
 
     Returns
@@ -58,10 +90,12 @@ def format_path(path: PathLike):
     str
         Normalized relative display path.
     """
-    result = str(path)
-    for pattern in _cwd.patterns:
-        if (match := pattern.match(result)) is not None:
-            result = result.replace(match.group(), "").replace("\\", "/").lstrip("/")
-        else:
-            result = pattern.sub("", result)
+    if (normalized := _normalize_path(value)) is not None:
+        return normalized
+
+    text = value.as_posix() if isinstance(value, Path) else value
+    result = text
+    for line in text.splitlines():
+        for pattern in fiopath.cwd_patterns:
+            result = result.replace(line, pattern.sub("", line))
     return result
