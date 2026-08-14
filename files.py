@@ -6,11 +6,13 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
+import pymupdf
 import yaml
 from rich import print, prompt
 
 from .constants import fiopath
 from .models import BaseModel
+from .regex.transforms import extract_alnums
 from .text import normalize
 from .types import SCALAR, PathLike
 
@@ -378,6 +380,45 @@ def save_yaml(data: Any, file: PathLike = YAML_FILE, sort_keys=False) -> str:
     """
     text = yaml_str(data, sort_keys=sort_keys)
     return write_text(text, file)
+
+
+def attrs(obj):
+    data = {}
+    for attr in dir(obj):
+        if not "__" in attr:
+            try:
+                value = getattr(obj, attr)
+                if isinstance(value, Callable):
+                    value = value.__name__
+                else:
+                    value = str(value)
+            except Exception:
+                value = f"# {attr}"
+            if "bound method" in value:
+                value = repr(value.split()[2])
+            data[attr] = value
+    return data
+
+
+def read_pdf(file: PathLike) -> dict[str, str | bool]:
+    def fmt_name(name: Any):
+        return "_".join(extract_alnums(str(name))).lower()
+
+    translations = {
+        "yes": True,
+        "no": False,
+        "on": True,
+        "off": False,
+    }
+    data: dict[str, str | bool] = {}
+    with pymupdf.open(file) as pdf:
+        for page in pdf:
+            for widget in page.widgets():
+                if isinstance(widget, pymupdf.Widget):
+                    name = fmt_name(widget.field_name)
+                    value = str(widget.field_value or "").strip()
+                    data[name] = translations.get(value.lower(), value)
+    return data
 
 
 def confirm():
