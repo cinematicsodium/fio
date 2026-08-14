@@ -5,6 +5,7 @@ from faker import Faker
 from icecream import ic as _ic
 
 from . import regex, types
+from .constants import fiopath
 from .dates import find_datetime, now, to_datetime
 from .excel import load_records
 from .files import (
@@ -40,11 +41,7 @@ from .regex import (
     format_camel,
     to_snake_case,
 )
-from .text import (
-    normalize,
-    sorted_unique,
-    uuid_str,
-)
+from .text import normalize, sorted_unique, uuid_str
 
 ic = _ic
 inspect = rich.inspect
@@ -63,6 +60,7 @@ __all__ = [
     "find_combinations",
     "find_datetime",
     "find_email",
+    "fiopath",
     "format_camel",
     "format_path",
     "ic",
