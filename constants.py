@@ -2,7 +2,6 @@
 
 import re
 from dataclasses import dataclass, field
-from functools import cached_property
 from pathlib import Path
 
 
@@ -11,89 +10,7 @@ def _path_strings(path: Path):
 
 
 def _to_pattern(path: Path) -> re.Pattern[str]:
-    escaped = re.escape(path.as_posix()).replace("/", r"[\\|\/]+")
-    return re.compile(rf"{escaped}[\\/]*")
-
-
-@dataclass(frozen=True)
-class CurrentDirectory:
-    """Describe useful representations of the current working directory.
-
-    Attributes
-    ----------
-    cwd : pathlib.Path
-        Current working directory captured when the instance is created.
-    """
-
-    cwd: Path = field(default_factory=Path.cwd)
-
-    def match(self, text: str):
-        """Return whether text contains a known current-directory path.
-
-        Parameters
-        ----------
-        text : str
-            Text to search.
-
-        Returns
-        -------
-        bool
-            Whether any current-directory pattern occurs in the text.
-        """
-        return any(pattern.search(str(text)) for pattern in self.patterns)
-
-    @cached_property
-    def name(self):
-        """str: Name of the current directory."""
-        return self.cwd.name
-
-    @cached_property
-    def paths(self):
-        """tuple[pathlib.Path, ...]: Known current-directory path variants."""
-        return tuple(
-            sorted(
-                {
-                    self.cwd,
-                    self.cwd.absolute(),
-                    self.cwd.resolve(),
-                    self.cwd.relative_to(self.cwd.parent),
-                    self.cwd.parent,
-                    self.cwd.parent.absolute(),
-                    self.cwd.parent.resolve(),
-                },
-                key=lambda p: len(p.as_posix()),
-                reverse=True,
-            )
-        )
-
-    @cached_property
-    def path_strings(self):
-        """tuple[str, ...]: String forms of known directory paths."""
-        return tuple(
-            sorted(
-                {
-                    string
-                    for strings in map(_path_strings, self.paths)
-                    for string in strings
-                },
-                key=len,
-                reverse=True,
-            )
-        )
-
-    @cached_property
-    def patterns(self):
-        """tuple[re.Pattern, ...]: Patterns matching known directory paths."""
-        return tuple(
-            sorted(
-                {_to_pattern(path) for path in self.paths},
-                key=lambda pat: len(pat.pattern),
-                reverse=True,
-            )
-        )
-
-
-_cwd = CurrentDirectory()
+    return re.compile(re.escape(path.as_posix()).replace("/", r"[\\/]+") + r"[\\/]*")
 
 
 @dataclass
@@ -108,32 +25,64 @@ class FioPath:
         Name of the file directory.
     """
 
-    parent: Path = _cwd.cwd
-    dir_name: str = "files"
+    sandbox_name: str = "files"
 
-    @cached_property
-    def path(self):
+    @property
+    def cwd(self):
+        return Path.cwd()
+
+    @property
+    def root(self):
+        return self.cwd.parent
+
+    @property
+    def sandbox_path(self):
         """pathlib.Path: Directory containing the default files."""
-        return self.parent / self.dir_name
+        return self.cwd / self.sandbox_name
 
-    @cached_property
-    def txt_file(self):
-        """pathlib.Path: Default text file path."""
-        return self._resolve(self.path / "file.txt")
+    @property
+    def txt_file(self) -> Path:
+        return self._file("file.txt")
 
-    @cached_property
-    def json_file(self):
-        """pathlib.Path: Default JSON file path."""
-        return self._resolve(self.path / "file.json")
+    @property
+    def json_file(self) -> Path:
+        return self._file("file.json")
 
-    @cached_property
-    def yaml_file(self):
-        """pathlib.Path: Default YAML file path."""
-        return self._resolve(self.path / "file.yaml")
+    @property
+    def yaml_file(self) -> Path:
+        return self._file("file.yaml")
 
-    def _resolve(self, file: Path) -> Path:
-        file.parent.mkdir(parents=True, exist_ok=True)
-        return file
+    @property
+    def cwd_variants(self) -> tuple[Path, ...]:
+        cwd = self.cwd
+        parent = cwd.parent
+        paths = {
+            cwd,
+            cwd.absolute(),
+            cwd.resolve(),
+            cwd.relative_to(parent),
+            parent,
+            parent.absolute(),
+            parent.resolve(),
+        }
+        return tuple(sorted(paths, key=lambda p: len(p.as_posix()), reverse=True))
+
+    @property
+    def cwd_strings(self) -> tuple[str, ...]:
+        strings = {
+            string for path in self.cwd_variants for string in _path_strings(path)
+        }
+        return tuple(sorted(strings, key=len, reverse=True))
+
+    @property
+    def cwd_patterns(self) -> tuple[re.Pattern, ...]:
+        patterns = {_to_pattern(path) for path in self.cwd_variants}
+        return tuple(sorted(patterns, key=lambda p: len(p.pattern), reverse=True))
+
+    def _file(self, name: str) -> Path:
+        path = self.sandbox_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return path
 
 
 fiopath = FioPath()
