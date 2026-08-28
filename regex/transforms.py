@@ -22,10 +22,12 @@ def extract_alnums(value: str, out: type[list] = list) -> list[str]: ...
 
 
 @overload
-def extract_alnums(value: str, out: type[str]) -> str: ...
+def extract_alnums(value: str, out: type[str], *, sep: str = "_") -> str: ...
 
 
-def extract_alnums(value: str, out: type[list] | type[str] = list) -> list[str] | str:
+def extract_alnums(
+    value: str, out: type[list] | type[str] = list, *, sep: str = "_"
+) -> list[str] | str:
     """Extract alphabetic and numeric runs.
 
     Parameters
@@ -41,7 +43,7 @@ def extract_alnums(value: str, out: type[list] | type[str] = list) -> list[str] 
         Alphabetic and numeric runs.
     """
     items = RE_ALNUM.findall(value)
-    return "".join(items) if out is str else list(map(str, items))
+    return sep.join(items) if out is str else list(map(str, items))
 
 
 @overload
@@ -49,10 +51,12 @@ def extract_alphas(value: str, out: type[list] = list) -> list[str]: ...
 
 
 @overload
-def extract_alphas(value: str, out: type[str]) -> str: ...
+def extract_alphas(value: str, out: type[str], *, sep: str = "_") -> str: ...
 
 
-def extract_alphas(value: str, out: type[list] | type[str] = list) -> list[str] | str:
+def extract_alphas(
+    value: str, out: type[list] | type[str] = list, *, sep: str = "_"
+) -> list[str] | str:
     """Extract alphabetic runs.
 
     Parameters
@@ -68,7 +72,7 @@ def extract_alphas(value: str, out: type[list] | type[str] = list) -> list[str] 
         Alphabetic runs.
     """
     items = RE_ALPHA.findall(value)
-    return "".join(items) if out is str else list(map(str, items))
+    return sep.join(items) if out is str else list(map(str, items))
 
 
 @overload
