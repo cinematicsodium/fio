@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import warnings
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
@@ -16,13 +17,11 @@ from .regex.transforms import extract_alnums
 from .text import normalize
 from .types import SCALAR, PathLike
 
+warnings.filterwarnings("ignore", module=r"pymupdf(\..*)?")
+warnings.filterwarnings("ignore", module=r"mupdf(\..*)?")
 TXT_FILE = fiopath.txt_file
 JSON_FILE = fiopath.json_file
 YAML_FILE = fiopath.yaml_file
-DRY_RUN = True
-SOURCE_DIR: Path | str = Path()
-DEST_DIR: Path | str = "fio"
-TARGET_SUFFIXES = {".py"}
 
 
 class TransferResults(BaseModel):
@@ -251,22 +250,19 @@ def load_lines(
     list[str]
         Processed lines.
     """
-    if all:
-        strip, remove_empty, unique, sort = True, True, True, True
     text = read_text(file)
     lines: list[str] = []
     seen: set[str] = set()
     for line in text.splitlines():
-        if strip:
+        if strip or all:
             line = line.strip()
-        if remove_empty and not line:
+        if (remove_empty or all) and not line:
             continue
-        if unique:
-            if line in seen:
+        if (unique or all) and line in seen:
                 continue
-            seen.add(line)
         lines.append(line)
-    if sort:
+        seen.add(line)
+    if sort or all:
         lines.sort()
     return lines
 
@@ -306,7 +302,7 @@ def save_lines(
     return strings
 
 
-def load_json(file: PathLike = JSON_FILE) -> dict[Any, Any] | list[Any] | None:
+def load_json(file: PathLike = JSON_FILE) -> dict[Any, Any] | list[Any]:
     """Load JSON data from a file.
 
     Parameters
@@ -382,24 +378,6 @@ def save_yaml(data: Any, file: PathLike = YAML_FILE, sort_keys=False) -> str:
     return write_text(text, file)
 
 
-def attrs(obj):
-    data = {}
-    for attr in dir(obj):
-        if not "__" in attr:
-            try:
-                value = getattr(obj, attr)
-                if isinstance(value, Callable):
-                    value = value.__name__
-                else:
-                    value = str(value)
-            except Exception:
-                value = f"# {attr}"
-            if "bound method" in value:
-                value = repr(value.split()[2])
-            data[attr] = value
-    return data
-
-
 def read_pdf(file: PathLike) -> dict[str, str | bool]:
     def fmt_name(name: Any):
         return "_".join(extract_alnums(str(name))).lower()
@@ -411,27 +389,18 @@ def read_pdf(file: PathLike) -> dict[str, str | bool]:
         "off": False,
     }
     data: dict[str, str | bool] = {}
-    with pymupdf.open(file) as pdf:
-        for page in pdf:
-            for widget in page.widgets():
-                if isinstance(widget, pymupdf.Widget):
+    try:
+        with pymupdf.open(file) as pdf:
+            for page in pdf:
+                for widget in page.widgets():
+                    if not isinstance(widget, pymupdf.Widget):
+                        continue
                     name = fmt_name(widget.field_name)
                     value = str(widget.field_value or "").strip()
                     data[name] = translations.get(value.lower(), value)
+    except Exception:
+        pass
     return data
-
-
-def confirm():
-    """Confirm whether a configured file transfer should continue.
-
-    Returns
-    -------
-    bool
-        ``True`` in dry-run mode, otherwise the user's response.
-    """
-    if DRY_RUN:
-        return True
-    return prompt.Confirm.ask(f"{DRY_RUN=}. Continue?")
 
 
 def validate_dirs(src_dir: PathLike, dest_dir: PathLike):
@@ -554,14 +523,11 @@ def valid_file(file: Path):
     bool
         Whether the path excludes cache and dunder names.
     """
-    text = str(file)
-    return "__" not in text and "pycache" not in text
+    return "pycache" not in str(file)
 
 
 def _move(file: Path, dest: Path):
     try:
-        if DRY_RUN:
-            return True
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(file, dest)
         return True
@@ -571,7 +537,9 @@ def _move(file: Path, dest: Path):
 
 
 def move_files(
-    src_dir: Path | str, dest_dir: Path | str, target_suffixes: Iterable[str]
+    src_dir: Path | str,
+    dest_dir: Path | str,
+    target_suffixes: Iterable[str],
 ):
     """Transfer matching files while preserving relative paths.
 
@@ -594,13 +562,7 @@ def move_files(
     KeyboardInterrupt
         If the user declines confirmation.
     """
-    print("Moving files...")
-    if not confirm():
-        raise KeyboardInterrupt
     src_path, dest_path = validate_dirs(src_dir, dest_dir)
-    print(
-        f"src_dir={str(src_path)!r}\ndest_dir={str(dest_path)!r}\n{target_suffixes=!r}"
-    )
     files = find_files(src_path, target_suffixes)
     results = TransferResults(total=len(files))
     for file in files:
@@ -609,23 +571,18 @@ def move_files(
         if not valid_file(file):
             print(f"Skipping invalid source file: {file}")
             results.skipped += 1
-        elif _move(file, dest):
-            results.moved += 1
         else:
-            results.errors += 1
+            if _move(file, dest):
+                results.moved += 1
+            else:
+                results.errors += 1
+    for path in dest_path.rglob("*"):
+        if path.is_dir() and not list(path.glob("*")):
+            try:
+                path.rmdir()
+            except Exception:
+                try:
+                    shutil.rmtree(path)
+                except Exception:
+                    pass
     return results
-
-
-def main():
-    """Run the configured file transfer and print its result."""
-    try:
-        results = move_files(SOURCE_DIR, DEST_DIR, TARGET_SUFFIXES)
-        print(results.as_json())
-    except Exception as exc:  # ruff: ignore[BLE001]
-        print(f"An error occurred: {exc}")
-    except KeyboardInterrupt:
-        print("Operation cancelled by user.")
-
-
-if __name__ == "__main__":
-    main()
