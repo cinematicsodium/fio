@@ -9,19 +9,11 @@ from typing import Any
 
 import pymupdf
 import yaml
-from rich import print, prompt
+from rich import print
+
 """Serialize, print, read, write, and transfer files."""
 
-import json
-import shutil
-import warnings
-from collections.abc import Callable, Iterable
-from pathlib import Path
-from typing import Any
 
-import pymupdf
-import yaml
-from rich import print
 
 from .constants import fiopath
 from .models import BaseModel
@@ -601,11 +593,10 @@ def move_files(
                     pass
     return results
 
+
 from .constants import fiopath
 from .models import BaseModel
-from .regex.transforms import extract_alnums
-from .text import normalize
-from .types import SCALAR, PathLike
+from .types import PathLike
 
 warnings.filterwarnings("ignore", module=r"pymupdf(\..*)?")
 warnings.filterwarnings("ignore", module=r"mupdf(\..*)?")
@@ -849,7 +840,7 @@ def load_lines(
         if (remove_empty or all) and not line:
             continue
         if (unique or all) and line in seen:
-                continue
+            continue
         lines.append(line)
         seen.add(line)
     if sort or all:
