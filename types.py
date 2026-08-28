@@ -10,9 +10,7 @@ K = TypeVar("K")
 
 
 def _resolve_none(value: Any) -> Any:
-    if value is None:
-        return ""
-    return value
+    return value if value is not None else ""
 
 
 def _fmt_int_str(value: Any) -> str:
