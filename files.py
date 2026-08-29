@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from rich import print
+from rich.console import Console
 
 from .models import BaseModel
 from .paths import fiopath
@@ -18,6 +18,7 @@ from .types import SCALAR, PathLike
 
 warnings.filterwarnings("ignore", module=r"pymupdf(\..*)?")
 warnings.filterwarnings("ignore", module=r"mupdf(\..*)?")
+console = Console()
 TXT_FILE = fiopath.txt_file
 JSON_FILE = fiopath.json_file
 YAML_FILE = fiopath.yaml_file
@@ -101,7 +102,7 @@ def pprint(*objs: Any) -> None:
     *objs : Any
         Objects to print.
     """
-    print(*objs)
+    console.print(*objs)
 
 
 def pp(*objs: Any) -> None:
@@ -112,7 +113,7 @@ def pp(*objs: Any) -> None:
     *objs : Any
         Objects to print.
     """
-    print(*objs)
+    console.print(*objs)
 
 
 def jprint(*objs: Any) -> None:
@@ -123,7 +124,7 @@ def jprint(*objs: Any) -> None:
     *objs : Any
         Objects to print.
     """
-    print(*(_fmt_str(obj, json_str) for obj in objs))
+    console.print(*(_fmt_str(obj, json_str) for obj in objs))
 
 
 def yprint(*objs: Any) -> None:
@@ -134,7 +135,7 @@ def yprint(*objs: Any) -> None:
     *objs : Any
         Objects to print.
     """
-    print(*(_fmt_str(obj, yaml_str) for obj in objs))
+    console.print(*(_fmt_str(obj, yaml_str) for obj in objs))
 
 
 def load(file: PathLike) -> str:
@@ -547,7 +548,7 @@ def _move(file: Path, dest: Path) -> bool:
         shutil.move(file, dest)
         return True
     except OSError as exc:
-        print(f"Failed to transfer {file!s} to {dest!s}: {exc}")
+        console.print(f"Failed to transfer {file!s} to {dest!s}: {exc}")
         return False
 
 
@@ -584,7 +585,7 @@ def move_files(
         rel = file.relative_to(src_path)
         dest = dest_path / rel
         if not valid_file(file):
-            print(f"Skipping invalid source file: {file}")
+            console.print(f"Skipping invalid source file: {file}")
             results.skipped += 1
         else:
             if _move(file, dest):
