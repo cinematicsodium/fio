@@ -104,7 +104,12 @@ def to_datetime(
         return default
     dt_str = find_datetime(value, operation, error_mode)
     if dt_str:
-        for dt_format in DATETIME_FORMATS:
+        try:
+            return datetime.fromisoformat(dt_str)
+        except ValueError:
+            pass
+        formats = DATETIME_FORMATS[len(DATE_FORMATS) :] if ":" in dt_str else DATE_FORMATS
+        for dt_format in formats:
             try:
                 return datetime.strptime(dt_str, dt_format)  # ruff: ignore[DTZ007]
             except ValueError:

@@ -44,7 +44,7 @@ def extract_alnums(
         Alphabetic and numeric runs.
     """
     items = RE_ALNUM.findall(value)
-    return sep.join(items) if out is str else list(map(str, items))
+    return sep.join(items) if out is str else items
 
 
 @overload
@@ -75,7 +75,7 @@ def extract_alphas(
         Alphabetic runs.
     """
     items = RE_ALPHA.findall(value)
-    return sep.join(items) if out is str else list(map(str, items))
+    return sep.join(items) if out is str else items
 
 
 @overload
@@ -102,7 +102,7 @@ def extract_digits(value: str, out: type[list] | type[str] = list) -> list[str] 
         Digit runs.
     """
     items = RE_DIGITS.findall(value)
-    return "".join(items) if out is str else list(map(str, items))
+    return "".join(items) if out is str else items
 
 
 @overload
@@ -129,7 +129,7 @@ def extract_words(value: str, out: type[list] | type[str] = list) -> list[str] |
         Word-character runs.
     """
     items = RE_WORD.findall(value)
-    return "".join(items) if out is str else list(map(str, items))
+    return "".join(items) if out is str else items
 
 
 def find_email(

@@ -7,7 +7,6 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
-import pymupdf
 import yaml
 from rich import print
 
@@ -212,9 +211,7 @@ def write_text(data: Any, file: PathLike = TXT_FILE) -> str:
     """
     text = data if isinstance(data, str) else json_str(data)
     path = Path(file)
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.touch()
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8", errors="ignore")
     return text
 
@@ -394,6 +391,7 @@ def read_pdf(file: PathLike) -> dict[str, str | bool]:
         Normalized field names mapped to text or checkbox values. Invalid
         PDFs return an empty dictionary.
     """
+    import pymupdf
 
     def fmt_name(name: Any) -> str:
         return "_".join(extract_alnums(str(name))).lower()
@@ -514,10 +512,11 @@ def find_files(src_dir: Path, target_suffixes: Iterable[str]) -> list[Path]:
         If no non-empty suffix is supplied.
     """
     suffixes = validate_suffixes(target_suffixes)
+    suffix_set = set(suffixes)
     files = [
         file
         for file in src_dir.rglob("*.*")
-        if file.is_file() and file.suffix.lower() in suffixes
+        if file.is_file() and file.suffix.lower() in suffix_set
     ]
     if not files:
         raise FileNotFoundError(
@@ -592,14 +591,4 @@ def move_files(
                 results.moved += 1
             else:
                 results.errors += 1
-    directories = sorted(
-        (path for path in dest_path.rglob("*") if path.is_dir()),
-        key=lambda path: len(path.parts),
-        reverse=True,
-    )
-    for path in directories:
-        try:
-            path.rmdir()
-        except OSError:
-            pass
     return results

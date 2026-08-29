@@ -4,6 +4,7 @@ import random
 from collections import Counter
 from collections.abc import Iterable
 from itertools import combinations
+from math import comb
 from numbers import Real
 from typing import TypeAlias
 
@@ -16,7 +17,7 @@ Combination: TypeAlias = NumberGroup
 NumberGroups: TypeAlias = list[NumberGroup]
 OccurrenceLimits: TypeAlias = dict[NumberType, MaxCount]
 MAX_VALUES_LEN = 30
-MAX_COMBINATIONS = 2**MAX_VALUES_LEN
+MAX_COMBINATIONS = 1_000_000
 
 
 class GroupCombinations(BaseModel):
@@ -63,11 +64,12 @@ def find_combinations(
     TypeError
         If the target or an input value is not a real number.
     ValueError
-        If sizes are invalid or more than 30 values are supplied.
+        If sizes are invalid or the requested search is too large.
     """
     values = _check_numbers(target, values)
     occurrence_limits: OccurrenceLimits = dict(Counter(values))
     max_size = _check_sizes(len(values), min_size, max_size)
+    _check_search_size(len(values), min_size, max_size)
     matches = _matches(values, target, min_size, max_size)
     limited_matches = _limit(matches, occurrence_limits)
     return GroupCombinations(matches=matches, limited_matches=limited_matches)
@@ -140,13 +142,6 @@ def _check_numbers(
         raise TypeError("target must be a real number")
     if any(not isinstance(value, Real) for value in values):
         raise TypeError("values must contain only real numbers")
-    if len(values) > MAX_VALUES_LEN:
-        possible = 2 ** len(values)
-        raise ValueError(
-            f"The number of possible combinations "
-            f"(2^{len(values)}: {possible:,}) exceeds the maximum allowed "
-            f"({MAX_COMBINATIONS:,})"
-        )
     return values
 
 
@@ -161,6 +156,15 @@ def _check_sizes(
     if limit < min_size:
         raise ValueError("max_size must be greater than or equal to min_size")
     return limit
+
+
+def _check_search_size(value_count: int, min_size: int, max_size: int) -> None:
+    possible = sum(comb(value_count, size) for size in range(min_size, max_size + 1))
+    if possible > MAX_COMBINATIONS:
+        raise ValueError(
+            f"The number of possible combinations ({possible:,}) exceeds "
+            f"the maximum allowed ({MAX_COMBINATIONS:,})"
+        )
 
 
 def _matches(

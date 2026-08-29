@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,27 @@ def _path_strings(path: Path) -> tuple[str, str]:
 
 def _to_pattern(path: Path) -> re.Pattern[str]:
     return re.compile(re.escape(path.as_posix()).replace("/", r"[\\/]+") + r"[\\/]*")
+
+
+@lru_cache(maxsize=1)
+def _cwd_variants(cwd: Path) -> tuple[Path, ...]:
+    parent = cwd.parent
+    paths = {
+        cwd,
+        cwd.absolute(),
+        cwd.resolve(),
+        cwd.relative_to(parent),
+        parent,
+        parent.absolute(),
+        parent.resolve(),
+    }
+    return tuple(sorted(paths, key=lambda path: len(path.as_posix()), reverse=True))
+
+
+@lru_cache(maxsize=1)
+def _cwd_patterns(cwd: Path) -> tuple[re.Pattern[str], ...]:
+    patterns = {_to_pattern(path) for path in _cwd_variants(cwd)}
+    return tuple(sorted(patterns, key=lambda pattern: len(pattern.pattern), reverse=True))
 
 
 @dataclass
@@ -104,18 +126,7 @@ class FioPath:
         tuple[pathlib.Path, ...]
             Paths ordered from longest to shortest.
         """
-        cwd = self.cwd
-        parent = cwd.parent
-        paths = {
-            cwd,
-            cwd.absolute(),
-            cwd.resolve(),
-            cwd.relative_to(parent),
-            parent,
-            parent.absolute(),
-            parent.resolve(),
-        }
-        return tuple(sorted(paths, key=lambda path: len(path.as_posix()), reverse=True))
+        return _cwd_variants(self.cwd)
 
     @property
     def cwd_strings(self) -> tuple[str, ...]:
@@ -140,10 +151,7 @@ class FioPath:
         tuple[re.Pattern, ...]
             Patterns ordered from longest to shortest.
         """
-        patterns = {_to_pattern(path) for path in self.cwd_variants}
-        return tuple(
-            sorted(patterns, key=lambda pattern: len(pattern.pattern), reverse=True)
-        )
+        return _cwd_patterns(self.cwd)
 
     def _file(self, name: str) -> Path:
         path = self.sandbox_path / name
@@ -184,11 +192,7 @@ def is_path(value: Any) -> bool:
         Whether the value is path-like.
     """
     return isinstance(value, Path) or (
-        isinstance(value, str)
-        and (
-            bool(RE_PATH.match(value))
-            or any(pattern.search(value) for pattern in fiopath.cwd_patterns)
-        )
+        isinstance(value, str) and bool(RE_PATH.match(value))
     )
 
 
