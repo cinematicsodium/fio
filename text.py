@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable, Collection, Iterable, Mapping
+from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 from .paths import format_path, is_path
 from .regex import RE_ALNUM
-from .types import SCALAR, K, ScalarType, T_co, UpperStr
+from .types import SCALAR, ScalarType, UpperStr
 
 NAMESPACE = uuid.NAMESPACE_DNS
+K = TypeVar("K")
+T = TypeVar("T")
 
 
 def normalize(obj: Any, sort_keys: bool = False) -> Any:
@@ -40,10 +43,16 @@ def normalize(obj: Any, sort_keys: bool = False) -> Any:
         return {key: normalize(value) for key, value in obj.items()}
     if isinstance(obj, Collection):
         return [normalize(item) for item in obj]
+    if hasattr(obj, "isoformat") and callable(obj.isoformat):
+        iso_str = obj.isoformat()
+        try:
+            return datetime.fromisoformat(iso_str).isoformat()  # type: ignore
+        except (TypeError, ValueError):
+            return iso_str
     return str(obj)
 
 
-def clean_scalar(obj: ScalarType):
+def clean_scalar(obj: ScalarType) -> ScalarType:
     """Format path-like strings while preserving other scalar values.
 
     Parameters
@@ -87,11 +96,11 @@ def sort_dict(mapping: Mapping[K, Any]) -> dict[K, Any]:
 
 
 def sort_items(
-    items: Iterable[T_co],
+    items: Iterable[T],
     *,
-    key: Callable[[T_co], K] | None = None,
+    key: Callable[[T], K] | None = None,
     reverse: bool = False,
-) -> list[T_co]:
+) -> list[T]:
     """Sort items with a deterministic fallback for incomparable values.
 
     Parameters
@@ -134,12 +143,14 @@ def uuid_str(value: Any, max_chars: int | None = None) -> UpperStr:
     str
         Deterministic uppercase identifier without punctuation.
     """
+    if isinstance(value, Iterable) and not isinstance(value, (str, bytes)):
+        value = "".join(map(str, value))
     uuid5 = uuid.uuid5(NAMESPACE, str(value))
     cleaned = "".join(RE_ALNUM.findall(str(uuid5))).upper()
     return (cleaned if max_chars is None else cleaned[:max_chars]).upper()
 
 
-def unique(items: Iterable[T_co]) -> list[T_co]:
+def unique(items: Iterable[T]) -> list[T]:
     """Return unique items, including unhashable values.
 
     Parameters
@@ -152,19 +163,19 @@ def unique(items: Iterable[T_co]) -> list[T_co]:
     list[T]
         Unique values.
     """
+    values = list(items)
     try:
-        result = set(items)
+        return list(set(values))
     except TypeError:
-        result = {hash(repr(item)): item for item in items}.values()
-    return list(result)
+        return list({repr(item): item for item in values}.values())
 
 
 def sorted_unique(
-    items: Iterable[T_co],
+    items: Iterable[T],
     *,
-    key: Callable[[T_co], K] | None = None,
+    key: Callable[[T], K] | None = None,
     reverse: bool = False,
-) -> tuple[T_co, ...]:
+) -> tuple[T, ...]:
     """Return unique items in sorted order.
 
     Parameters

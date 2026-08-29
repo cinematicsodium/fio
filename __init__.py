@@ -5,9 +5,8 @@ from faker import Faker
 from icecream import ic as _ic
 
 from . import regex, types
-from .constants import fiopath
 from .dates import find_datetime, now, to_datetime
-from .excel import load_records
+from .excel import read_excel
 from .files import (
     JSON_FILE,
     TXT_FILE,
@@ -31,7 +30,7 @@ from .files import (
 )
 from .models import BaseModel
 from .numbers import find_combinations, to_float, to_int
-from .paths import format_path, is_path, to_path
+from .paths import fiopath, format_path, is_path, to_path
 from .regex import (
     extract_alnums,
     extract_alphas,
@@ -71,13 +70,13 @@ __all__ = [
     "load",
     "load_json",
     "load_lines",
-    "load_records",
     "load_yaml",
     "normalize",
     "now",
     "pp",
     "pprint",
     "random",
+    "read_excel",
     "read_text",
     "regex",
     "rprint",

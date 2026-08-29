@@ -1,12 +1,9 @@
 """Shared runtime validators and type aliases."""
 
 from pathlib import Path
-from typing import Annotated, Any, TypeAlias, TypeVar
+from typing import Annotated, Any, TypeAlias
 
 from pydantic import BeforeValidator, StringConstraints
-
-T_co = TypeVar("T_co", covariant=True)
-K = TypeVar("K")
 
 
 def _resolve_none(value: Any) -> Any:
@@ -19,15 +16,15 @@ def _fmt_int_str(value: Any) -> str:
         return value
     try:
         return str(int(float(value)))
-    except Exception:  # noqa: BLE001
+    except (OverflowError, TypeError, ValueError):
         return value
 
 
-def _fmt_email_str(value: Any):
+def _fmt_email_str(value: Any) -> str:
     from .regex.transforms import find_email
 
     value = _resolve_none(value)
-    return find_email(value, error_mode="ignore", default=str(value))
+    return str(find_email(value, error_mode="ignore", default=str(value)))
 
 
 _UpperConstraints = StringConstraints(strip_whitespace=True, to_upper=True)

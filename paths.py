@@ -1,10 +1,157 @@
 """Path conversion, detection, and display utilities."""
 
+import re
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
-from .constants import fiopath
 from .regex.patterns import RE_PATH
-from .types import AbsolutePath, Path, PathLike
+from .types import AbsolutePath, PathLike
+
+
+def _path_strings(path: Path) -> tuple[str, str]:
+    return str(path), path.as_posix()
+
+
+def _to_pattern(path: Path) -> re.Pattern[str]:
+    return re.compile(re.escape(path.as_posix()).replace("/", r"[\\/]+") + r"[\\/]*")
+
+
+@dataclass
+class FioPath:
+    """Provide default file paths used by :mod:`fio.files`.
+
+    Attributes
+    ----------
+    sandbox_name : str
+        Name of the directory containing default files.
+    """
+
+    sandbox_name: str = "files"
+
+    @property
+    def cwd(self) -> Path:
+        """Return the current working directory.
+
+        Returns
+        -------
+        pathlib.Path
+            Current working directory.
+        """
+        return Path.cwd()
+
+    @property
+    def root(self) -> Path:
+        """Return the parent of the current working directory.
+
+        Returns
+        -------
+        pathlib.Path
+            Parent directory.
+        """
+        return self.cwd.parent
+
+    @property
+    def sandbox_path(self) -> Path:
+        """Return the directory containing default files.
+
+        Returns
+        -------
+        pathlib.Path
+            Default file directory.
+        """
+        return self.cwd / self.sandbox_name
+
+    @property
+    def txt_file(self) -> Path:
+        """Return the default text file.
+
+        Returns
+        -------
+        pathlib.Path
+            Default text file.
+        """
+        return self._file("file.txt")
+
+    @property
+    def json_file(self) -> Path:
+        """Return the default JSON file.
+
+        Returns
+        -------
+        pathlib.Path
+            Default JSON file.
+        """
+        return self._file("file.json")
+
+    @property
+    def yaml_file(self) -> Path:
+        """Return the default YAML file.
+
+        Returns
+        -------
+        pathlib.Path
+            Default YAML file.
+        """
+        return self._file("file.yaml")
+
+    @property
+    def cwd_variants(self) -> tuple[Path, ...]:
+        """Return equivalent forms of the current directory and its parent.
+
+        Returns
+        -------
+        tuple[pathlib.Path, ...]
+            Paths ordered from longest to shortest.
+        """
+        cwd = self.cwd
+        parent = cwd.parent
+        paths = {
+            cwd,
+            cwd.absolute(),
+            cwd.resolve(),
+            cwd.relative_to(parent),
+            parent,
+            parent.absolute(),
+            parent.resolve(),
+        }
+        return tuple(sorted(paths, key=lambda path: len(path.as_posix()), reverse=True))
+
+    @property
+    def cwd_strings(self) -> tuple[str, ...]:
+        """Return string forms of current-directory variants.
+
+        Returns
+        -------
+        tuple[str, ...]
+            Native and POSIX path strings ordered by length.
+        """
+        strings = {
+            string for path in self.cwd_variants for string in _path_strings(path)
+        }
+        return tuple(sorted(strings, key=len, reverse=True))
+
+    @property
+    def cwd_patterns(self) -> tuple[re.Pattern, ...]:
+        """Return patterns matching current-directory variants.
+
+        Returns
+        -------
+        tuple[re.Pattern, ...]
+            Patterns ordered from longest to shortest.
+        """
+        patterns = {_to_pattern(path) for path in self.cwd_variants}
+        return tuple(
+            sorted(patterns, key=lambda pattern: len(pattern.pattern), reverse=True)
+        )
+
+    def _file(self, name: str) -> Path:
+        path = self.sandbox_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        return path
+
+
+fiopath = FioPath()
 
 
 def to_path(path: PathLike) -> AbsolutePath:
@@ -23,7 +170,7 @@ def to_path(path: PathLike) -> AbsolutePath:
     return Path(path).absolute()
 
 
-def is_path(value: Any):
+def is_path(value: Any) -> bool:
     """Return whether a value is a path or contains path-like text.
 
     Parameters
@@ -45,9 +192,8 @@ def is_path(value: Any):
     )
 
 
-def _normalize_path(value: PathLike):
-    """
-    Normalize a path-like value to a POSIX-style path.
+def _normalize_path(value: PathLike) -> str | None:
+    """Normalize a path-like value to a POSIX-style path.
 
     Parameters
     ----------
@@ -77,7 +223,7 @@ def _normalize_path(value: PathLike):
     return path.as_posix()
 
 
-def format_path(value: PathLike):
+def format_path(value: PathLike) -> str:
     """Remove known current-directory prefixes from a path.
 
     Parameters

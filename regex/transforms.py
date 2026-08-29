@@ -2,7 +2,6 @@
 
 from typing import Any, overload
 
-from ..types import LowerStr
 from .patterns import (
     RE_ALNUM,
     RE_ALPHA,
@@ -36,6 +35,8 @@ def extract_alnums(
         Text to search.
     out : type
         Output type, either ``list`` or ``str``.
+    sep : str, default="_"
+        Separator used for string output.
 
     Returns
     -------
@@ -65,6 +66,8 @@ def extract_alphas(
         Text to search.
     out : type
         Output type, either ``list`` or ``str``.
+    sep : str, default="_"
+        Separator used for string output.
 
     Returns
     -------
@@ -133,8 +136,8 @@ def find_email(
     value: str,
     operation: RegexOp | str = "search",
     error_mode: ErrorMode | str = "strict",
-    default: Any = None,
-) -> LowerStr | None:
+    default: str | None = None,
+) -> str | None:
     """Find an email address in text.
 
     Parameters
@@ -145,7 +148,7 @@ def find_email(
         Regular-expression operation to perform.
     error_mode : {"strict", "ignore"}, default="strict"
         Whether a failed match raises an error or returns the default.
-    default : Any, default=None
+    default : str or None, default=None
         Value returned when no email is found and errors are ignored.
 
     Returns

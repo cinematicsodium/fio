@@ -3,8 +3,6 @@
 from datetime import date, datetime
 from typing import Any
 
-from pandas import Timestamp
-
 from .regex.patterns import RE_DATETIME, ErrorMode, RegexOp, resolve
 
 DATE_SEPARATORS = ("-", ".", "/")
@@ -33,7 +31,7 @@ DATETIME_FORMATS = [
 ]
 
 
-def now():
+def now() -> datetime:
     """Return the current local date and time.
 
     Returns
@@ -44,7 +42,9 @@ def now():
     return datetime.now()  # ruff: ignore[DTZ005]
 
 
-def find_datetime(value: Any, operation: RegexOp | str, error_mode: ErrorMode | str):
+def find_datetime(
+    value: Any, operation: RegexOp | str, error_mode: ErrorMode | str
+) -> str | None:
     """Extract a datetime-like substring from a value.
 
     Parameters
@@ -98,7 +98,7 @@ def to_datetime(
     ValueError
         If no datetime text is found in strict mode.
     """
-    if isinstance(value, (datetime, date, Timestamp)):
+    if isinstance(value, (datetime, date)):
         return datetime.fromisoformat(value.isoformat())
     if not isinstance(value, str):
         return default

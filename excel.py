@@ -8,11 +8,10 @@ import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.utils.cell import range_boundaries
 
-from ..regex import to_snake_case
+from .regex import to_snake_case
 
 XLRecord: TypeAlias = dict[str, Any]
 _SUPPORTED = (".csv", ".xls", ".xlsm", ".xlsx")
-__all__ = ["load_records"]
 
 
 @dataclass
@@ -113,7 +112,7 @@ def _unique_keys(columns: list[Any]) -> list[str]:
     return keys
 
 
-def load_records(
+def read_excel(
     file_path: str | Path,
     *,
     sheet_name: str | None = None,

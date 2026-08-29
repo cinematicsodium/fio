@@ -59,12 +59,12 @@ class BaseModel(_BaseModel):
 
         return json_str(self.as_dict())
 
-    def as_dict(self) -> dict:
+    def as_dict(self) -> dict[str, Any]:
         """Return normalized model fields as a dictionary.
 
         Returns
         -------
-        dict
+        dict[str, Any]
             Normalized field mapping.
         """
         from .text import normalize
