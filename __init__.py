@@ -3,74 +3,56 @@
 from importlib import import_module
 from typing import Any
 
-_LAZY_EXPORTS = {
-    "JSON_FILE": (".files", "JSON_FILE"),
-    "TXT_FILE": (".files", "TXT_FILE"),
-    "YAML_FILE": (".files", "YAML_FILE"),
-    "BaseModel": (".models", "BaseModel"),
-    "extract_alnums": (".regex", "extract_alnums"),
-    "extract_alphas": (".regex", "extract_alphas"),
-    "extract_digits": (".regex", "extract_digits"),
-    "extract_words": (".regex", "extract_words"),
-    "find_combinations": (".numbers", "find_combinations"),
-    "find_datetime": (".dates", "find_datetime"),
-    "find_email": (".regex", "find_email"),
-    "fiopath": (".paths", "fiopath"),
-    "format_camel": (".regex", "format_camel"),
-    "format_path": (".paths", "format_path"),
-    "ic": ("icecream", "ic"),
-    "inspect": ("rich", "inspect"),
-    "is_path": (".paths", "is_path"),
-    "jprint": (".files", "jprint"),
-    "json_str": (".files", "json_str"),
-    "load": (".files", "load"),
-    "load_json": (".files", "load_json"),
-    "load_lines": (".files", "load_lines"),
-    "load_yaml": (".files", "load_yaml"),
-    "normalize": (".text", "normalize"),
-    "now": (".dates", "now"),
-    "pp": (".files", "pp"),
-    "pprint": (".files", "pprint"),
-    "read_excel": (".excel", "read_excel"),
-    "read_text": (".files", "read_text"),
-    "regex": (".regex", None),
-    "rprint": ("rich", "print"),
-    "save": (".files", "save"),
-    "save_json": (".files", "save_json"),
-    "save_lines": (".files", "save_lines"),
-    "save_yaml": (".files", "save_yaml"),
-    "sorted_unique": (".text", "sorted_unique"),
-    "to_datetime": (".dates", "to_datetime"),
-    "to_float": (".numbers", "to_float"),
-    "to_int": (".numbers", "to_int"),
-    "to_path": (".paths", "to_path"),
-    "to_snake_case": (".regex", "to_snake_case"),
-    "types": (".types", None),
-    "uuid_str": (".text", "uuid_str"),
-    "write_text": (".files", "write_text"),
-    "yaml_str": (".files", "yaml_str"),
-    "yprint": (".files", "yprint"),
-}
+from faker import Faker
+from icecream import ic as ic
+from rich import inspect as inspect
+from rich import print as print
 
+from . import regex as regex
+from . import types as types
+from .dates import find_datetime as find_datetime
+from .dates import now as now
+from .dates import to_datetime as to_datetime
+from .excel import read_excel as read_excel
+from .files import JSON_FILE as JSON_FILE
+from .files import TXT_FILE as TXT_FILE
+from .files import YAML_FILE as YAML_FILE
+from .files import jprint as jprint
+from .files import json_str as json_str
+from .files import load as load
+from .files import load_json as load_json
+from .files import load_lines as load_lines
+from .files import load_yaml as load_yaml
+from .files import pp as pp
+from .files import pprint as pprint
+from .files import read_text as read_text
+from .files import save as save
+from .files import save_json as save_json
+from .files import save_lines as save_lines
+from .files import save_yaml as save_yaml
+from .files import write_text as write_text
+from .files import yaml_str as yaml_str
+from .files import yprint as yprint
+from .models import BaseModel as BaseModel
+from .numbers import find_combinations as find_combinations
+from .numbers import to_float as to_float
+from .numbers import to_int as to_int
+from .paths import fiopath as fiopath
+from .paths import format_path as format_path
+from .paths import is_path as is_path
+from .paths import to_path as to_path
+from .regex import extract_alnums as extract_alnums
+from .regex import extract_alphas as extract_alphas
+from .regex import extract_digits as extract_digits
+from .regex import extract_words as extract_words
+from .regex import find_email as find_email
+from .regex import format_camel as format_camel
+from .regex import to_snake_case as to_snake_case
+from .text import normalize as normalize
+from .text import sorted_unique as sorted_unique
+from .text import uuid_str as uuid_str
 
-def __getattr__(name: str) -> Any:
-    """Load and cache an optional root export on first access."""
-    if name in {"fake", "random"}:
-        value = import_module("faker").Faker()
-        globals()["fake"] = globals()["random"] = value
-        return value
-    try:
-        module_name, attr = _LAZY_EXPORTS[name]
-    except KeyError as error:
-        raise AttributeError(
-            f"module {__name__!r} has no attribute {name!r}"
-        ) from error
-    module = import_module(module_name, __name__)
-    value = module if attr is None else getattr(module, attr)
-    globals()[name] = value
-    return value
-
-
+fake = Faker()
 __all__ = [
     "JSON_FILE",
     "TXT_FILE",
@@ -100,11 +82,9 @@ __all__ = [
     "now",
     "pp",
     "pprint",
-    "random",
     "read_excel",
     "read_text",
     "regex",
-    "rprint",
     "save",
     "save_json",
     "save_lines",
