@@ -36,7 +36,9 @@ def _cwd_variants(cwd: Path) -> tuple[Path, ...]:
 @lru_cache(maxsize=1)
 def _cwd_patterns(cwd: Path) -> tuple[re.Pattern[str], ...]:
     patterns = {_to_pattern(path) for path in _cwd_variants(cwd)}
-    return tuple(sorted(patterns, key=lambda pattern: len(pattern.pattern), reverse=True))
+    return tuple(
+        sorted(patterns, key=lambda pattern: len(pattern.pattern), reverse=True)
+    )
 
 
 @dataclass
@@ -210,9 +212,13 @@ def _normalize_path(value: PathLike) -> str | None:
         The normalized POSIX-style path or ``None``
     """
     if isinstance(value, str):
-        value = value.replace("\\", "/")
+        value = value.strip()
         if "\n" in value:
             return None
+        value = value.replace("\\", "/")
+
+    if not value:
+        return None
 
     path = Path(value)
     resolved = path.resolve()

@@ -98,8 +98,10 @@ def to_datetime(
     ValueError
         If no datetime text is found in strict mode.
     """
-    if isinstance(value, (datetime, date)):
-        return datetime.fromisoformat(value.isoformat())
+    if isinstance(value, (datetime, date)) or (
+        hasattr(value, "isoformat") and callable(value.isoformat)
+    ):
+        return datetime.fromisoformat(str(value.isoformat()))
     if not isinstance(value, str):
         return default
     dt_str = find_datetime(value, operation, error_mode)
@@ -108,7 +110,9 @@ def to_datetime(
             return datetime.fromisoformat(dt_str)
         except ValueError:
             pass
-        formats = DATETIME_FORMATS[len(DATE_FORMATS) :] if ":" in dt_str else DATE_FORMATS
+        formats = (
+            DATETIME_FORMATS[len(DATE_FORMATS) :] if ":" in dt_str else DATE_FORMATS
+        )
         for dt_format in formats:
             try:
                 return datetime.strptime(dt_str, dt_format)  # ruff: ignore[DTZ007]
