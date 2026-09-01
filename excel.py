@@ -1,6 +1,7 @@
 """Load CSV and Excel data into normalized records."""
 
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any, TypeAlias
 
@@ -93,10 +94,20 @@ class _RecordLoader:
         raise ValueError(f"Table {self.table_name!r} was not found{location}.")
 
 
+def _parse(value: Any) -> Any:
+    if pd.isna(value) or value is None:
+        return ""
+    elif isinstance(value, (int, float)):
+        return float(value)
+    elif hasattr(value, "isoformat") and callable(value.isoformat):
+        return datetime.fromisoformat(value.isoformat())  # type: ignore
+    return value
+
+
 def _frame_to_records(frame: pd.DataFrame) -> list[XLRecord]:
     frame.columns = _unique_keys(list(frame.columns))
     records = [
-        {key: None if pd.isna(value) else value for key, value in row.items()}
+        {key: _parse(value) for key, value in row.items()}
         for row in frame.to_dict(orient="records")
     ]
     return records  # type: ignore
