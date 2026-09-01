@@ -395,7 +395,7 @@ def read_pdf(file: PathLike) -> dict[str, str | bool]:
     import pymupdf
 
     def fmt_name(name: Any) -> str:
-        return "_".join(extract_alnums(str(name))).lower()
+        return extract_alnums(str(name), str, sep="_").lower()
 
     translations = {
         "yes": True,
