@@ -12,7 +12,7 @@ from rich.console import Console
 
 from .models import BaseModel
 from .paths import fiopath
-from .regex.transforms import extract_alnums
+from .regex.transforms import to_snake_case
 from .text import normalize
 from .types import SCALAR, PathLike
 
@@ -394,9 +394,6 @@ def read_pdf(file: PathLike) -> dict[str, str | bool]:
     """
     import pymupdf
 
-    def fmt_name(name: Any) -> str:
-        return extract_alnums(str(name), str, sep="_").lower()
-
     translations = {
         "yes": True,
         "no": False,
@@ -408,10 +405,8 @@ def read_pdf(file: PathLike) -> dict[str, str | bool]:
         with pymupdf.open(file) as pdf:
             for page in pdf:
                 for widget in page.widgets():
-                    if not isinstance(widget, pymupdf.Widget):
-                        continue
-                    name = fmt_name(widget.field_name)
-                    value = str(widget.field_value or "").strip()
+                    name = to_snake_case(widget.field_name)  # type: ignore
+                    value = str(widget.field_value or "").strip()  # type: ignore
                     data[name] = translations.get(value.lower(), value)
     except (OSError, RuntimeError, ValueError):
         pass
