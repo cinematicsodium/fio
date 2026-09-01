@@ -25,6 +25,7 @@ from .files import load_lines as load_lines
 from .files import load_yaml as load_yaml
 from .files import pp as pp
 from .files import pprint as pprint
+from .files import read_pdf as read_pdf
 from .files import read_text as read_text
 from .files import save as save
 from .files import save_json as save_json
@@ -52,7 +53,7 @@ from .text import normalize as normalize
 from .text import sorted_unique as sorted_unique
 from .text import uuid_str as uuid_str
 
-fake = Faker()
+
 __all__ = [
     "JSON_FILE",
     "TXT_FILE",
@@ -62,7 +63,7 @@ __all__ = [
     "extract_alphas",
     "extract_digits",
     "extract_words",
-    "fake",
+    "Faker",
     "find_combinations",
     "find_datetime",
     "find_email",
@@ -82,7 +83,9 @@ __all__ = [
     "now",
     "pp",
     "pprint",
+    "print",
     "read_excel",
+    "read_pdf",
     "read_text",
     "regex",
     "save",
