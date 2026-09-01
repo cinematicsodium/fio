@@ -53,17 +53,16 @@ from .text import normalize as normalize
 from .text import sorted_unique as sorted_unique
 from .text import uuid_str as uuid_str
 
-
 __all__ = [
     "JSON_FILE",
     "TXT_FILE",
     "YAML_FILE",
     "BaseModel",
+    "Faker",
     "extract_alnums",
     "extract_alphas",
     "extract_digits",
     "extract_words",
-    "Faker",
     "find_combinations",
     "find_datetime",
     "find_email",
