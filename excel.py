@@ -152,4 +152,5 @@ def read_excel(
     ValueError
         If the file type or requested sheet/table options are invalid.
     """
-    return _RecordLoader(Path(file_path), sheet_name, table_name).load()
+    records = _RecordLoader(Path(file_path), sheet_name, table_name).load()
+    return records
