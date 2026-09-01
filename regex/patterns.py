@@ -70,7 +70,7 @@ def resolve(
     raise ValueError(f"Match failed: value={text!r}, pattern={regex_name!r}")
 
 
-RE_ALNUM = _compile(r"[a-z]+|\d+")
+RE_ALNUM = _compile(r"\d+(?:st|nd|rd|th)|[a-z]+|\d+")
 RE_WORD = _compile(r"\w+")
 RE_ALPHA = _compile(r"[a-z]+")
 RE_DIGITS = _compile(r"\d+")
