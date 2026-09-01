@@ -2,6 +2,7 @@
 
 from typing import Any, overload
 
+from ..types import LowerStr
 from .patterns import (
     RE_ALNUM,
     RE_ALPHA,
@@ -21,11 +22,11 @@ def extract_alnums(value: str, out: type[list] = list) -> list[str]: ...
 
 
 @overload
-def extract_alnums(value: str, out: type[str], *, sep: str = "_") -> str: ...
+def extract_alnums(value: str, out: type[str], *, sep: str = " ") -> str: ...
 
 
 def extract_alnums(
-    value: str, out: type[list] | type[str] = list, *, sep: str = "_"
+    value: str, out: type[list] | type[str] = list, *, sep: str = " "
 ) -> list[str] | str:
     """Extract alphabetic and numeric runs.
 
@@ -35,7 +36,7 @@ def extract_alnums(
         Text to search.
     out : type
         Output type, either ``list`` or ``str``.
-    sep : str, default="_"
+    sep : str, default=" "
         Separator used for string output.
 
     Returns
@@ -52,11 +53,11 @@ def extract_alphas(value: str, out: type[list] = list) -> list[str]: ...
 
 
 @overload
-def extract_alphas(value: str, out: type[str], *, sep: str = "_") -> str: ...
+def extract_alphas(value: str, out: type[str], *, sep: str = " ") -> str: ...
 
 
 def extract_alphas(
-    value: str, out: type[list] | type[str] = list, *, sep: str = "_"
+    value: str, out: type[list] | type[str] = list, *, sep: str = " "
 ) -> list[str] | str:
     """Extract alphabetic runs.
 
@@ -66,7 +67,7 @@ def extract_alphas(
         Text to search.
     out : type
         Output type, either ``list`` or ``str``.
-    sep : str, default="_"
+    sep : str, default=" "
         Separator used for string output.
 
     Returns
@@ -110,10 +111,12 @@ def extract_words(value: str, out: type[list] = list) -> list[str]: ...
 
 
 @overload
-def extract_words(value: str, out: type[str]) -> str: ...
+def extract_words(value: str, out: type[str], sep: str = " ") -> str: ...
 
 
-def extract_words(value: str, out: type[list] | type[str] = list) -> list[str] | str:
+def extract_words(
+    value: str, out: type[list] | type[str] = list, sep: str = " "
+) -> list[str] | str:
     """Extract word-character runs.
 
     Parameters
@@ -122,6 +125,8 @@ def extract_words(value: str, out: type[list] | type[str] = list) -> list[str] |
         Text to search.
     out : type
         Output type, either ``list`` or ``str``.
+    sep : str, default=" "
+        Separator used for string output.
 
     Returns
     -------
@@ -129,7 +134,7 @@ def extract_words(value: str, out: type[list] | type[str] = list) -> list[str] |
         Word-character runs.
     """
     items = RE_WORD.findall(value)
-    return "".join(items) if out is str else items
+    return sep.join(items) if out is str else items
 
 
 def find_email(
@@ -197,7 +202,7 @@ def clean_ordinals(value: str) -> str:
     return RE_ORDINAL.sub(r"\g<number>\g<indicator>", value)
 
 
-def to_snake_case(value: Any) -> str:
+def to_snake_case(value: Any) -> LowerStr:
     """Convert a value to snake case.
 
     Parameters
@@ -212,8 +217,8 @@ def to_snake_case(value: Any) -> str:
     """
     string: str = str(value)
     camel: str = format_camel(string)
-    alnums: list[str] = RE_ALNUM.findall(camel)
-    filtered = [stripped for alnum in alnums if (stripped := alnum.strip())]
+    words: list[str] = extract_words(camel)
+    filtered = [stripped for word in words if (stripped := word.strip())]
     snake_case: str = "_".join(filtered).lower()
     ordinals: str = clean_ordinals(snake_case)
     return ordinals
