@@ -318,7 +318,12 @@ def load_json(file: PathLike = JSON_FILE) -> dict[Any, Any] | list[Any]:
     return json.loads(read_text(file).strip())
 
 
-def save_json(data: Any, file: PathLike = JSON_FILE, sort_keys: bool = False) -> str:
+def save_json(
+    data: Any,
+    file: PathLike = JSON_FILE,
+    sort_keys: bool = False,
+    normalized: bool = False,
+) -> str:
     """Serialize data to a JSON file.
 
     Parameters
@@ -335,7 +340,12 @@ def save_json(data: Any, file: PathLike = JSON_FILE, sort_keys: bool = False) ->
     str
         JSON text written to the file.
     """
-    text = json_str(data, sort_keys=sort_keys)
+    if normalized:
+        text = json.dumps(
+            data, ensure_ascii=False, indent=4, default=str, sort_keys=sort_keys
+        )
+    else:
+        text = json_str(data, sort_keys=sort_keys)
     return write_text(text, file)
 
 
