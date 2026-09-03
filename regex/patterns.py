@@ -75,7 +75,7 @@ RE_WORD = _compile(r"\w+")
 RE_ALPHA = _compile(r"[a-z]+")
 RE_DIGITS = _compile(r"\d+")
 RE_ORDINAL = _compile(r"(?P<number>\d+)_*(?P<indicator>st|nd|rd|th)")
-RE_FLOAT = _compile(r"(?:-?\d+(?:\.\d+)?|/(\d+(?:\.\d+)?/))")
+RE_FLOAT_INT = _compile(r"(?<!\w)[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?!\w)")
 RE_ENCLOSED = _compile(
     r"[^\S\r\n]*?(?:\[[^\[\]\r\n]+\]|\([^()\r\n]+\)|\{[^{}\r\n]+\})[^\S\r\n]*?"
 )
