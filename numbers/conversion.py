@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from ..regex.patterns import RE_FLOAT
+from ..regex.patterns import RE_FLOAT_INT
 from ..types import NUMERIC
 
 
@@ -19,7 +19,7 @@ def find_float(value: str) -> str | None:
     str or None
         Matching numeric text, with parentheses converted to a minus sign.
     """
-    match = RE_FLOAT.search(value)
+    match = RE_FLOAT_INT.search(value)
     if not match:
         return None
     result = match.group()
