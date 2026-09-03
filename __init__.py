@@ -42,6 +42,7 @@ from .paths import to_path as to_path
 from .regex import extract_alnums as extract_alnums
 from .regex import extract_alphas as extract_alphas
 from .regex import extract_digits as extract_digits
+from .regex import extract_float as extract_float
 from .regex import extract_words as extract_words
 from .regex import find_email as find_email
 from .regex import format_camel as format_camel
