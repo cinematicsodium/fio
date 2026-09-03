@@ -9,6 +9,7 @@ from .patterns import (
     RE_CAMEL_CASE,
     RE_DIGITS,
     RE_EMAIL,
+    RE_FLOAT_INT,
     RE_ORDINAL,
     RE_WORD,
     ErrorMode,
@@ -104,6 +105,18 @@ def extract_digits(value: str, out: type[list] | type[str] = list) -> list[str] 
     """
     items = RE_DIGITS.findall(value)
     return "".join(items) if out is str else items
+
+
+def extract_float(value: Any):
+    if value in ("", True, False, None):
+        return None
+    if isinstance(value, (float, int)):
+        return float(value)
+    m = RE_FLOAT_INT.match(str(value))
+    try:
+        return float(m.group())  # type: ignore
+    except Exception:
+        return None
 
 
 @overload
