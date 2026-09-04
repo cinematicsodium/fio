@@ -39,6 +39,7 @@ from .paths import fiopath as fiopath
 from .paths import format_path as format_path
 from .paths import is_path as is_path
 from .paths import to_path as to_path
+from .paths import unique_path as unique_path
 from .regex import extract_alnums as extract_alnums
 from .regex import extract_alphas as extract_alphas
 from .regex import extract_digits as extract_digits
@@ -96,6 +97,7 @@ __all__ = [
     "to_path",
     "to_snake_case",
     "types",
+    "unique_path",
     "uuid_str",
     "write_text",
     "yaml_str",
