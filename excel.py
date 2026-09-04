@@ -9,8 +9,6 @@ import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.utils.cell import range_boundaries
 
-from .regex import to_snake_case
-
 XLRecord: TypeAlias = dict[str, Any]
 _SUPPORTED = (".csv", ".xls", ".xlsm", ".xlsx")
 
@@ -95,9 +93,11 @@ class _RecordLoader:
 
 
 def _parse(value: Any) -> Any:
-    if pd.isna(value) or value is None:
+    if pd.isna(value):
         return ""
-    elif isinstance(value, (int, float)):
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
         return float(value)
     elif hasattr(value, "isoformat") and callable(value.isoformat):
         return datetime.fromisoformat(value.isoformat())  # type: ignore
@@ -117,7 +117,7 @@ def _unique_keys(columns: list[Any]) -> list[str]:
     keys: list[str] = []
     counts: dict[str, int] = {}
     for column in columns:
-        base = to_snake_case(column) or "column"
+        base = str(column) or "column"
         counts[base] = counts.get(base, 0) + 1
         keys.append(base if counts[base] == 1 else f"{base}_{counts[base]}")
     return keys
