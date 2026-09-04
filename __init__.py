@@ -4,6 +4,8 @@ from faker import Faker
 from icecream import ic as ic
 from rich import inspect as inspect
 from rich import print as print
+from rich.console import Console
+from rich.status import Status
 
 from . import regex as regex
 from . import types as types
@@ -57,7 +59,9 @@ __all__ = [
     "TXT_FILE",
     "YAML_FILE",
     "BaseModel",
+    "Console",
     "Faker",
+    "Status",
     "extract_alnums",
     "extract_alphas",
     "extract_digits",
