@@ -164,20 +164,20 @@ class FioPath:
 fiopath = FioPath()
 
 
-def to_path(*parts: PathLike) -> AbsolutePath:
-    """Convert path parts to an absolute path.
+def to_path(path: PathLike) -> AbsolutePath:
+    """Convert a path-like value to an absolute path.
 
     Parameters
     ----------
-    *parts : str or pathlib.Path
-        Path components joined like ``Path(*parts)``.
+    path : str or pathlib.Path
+        Path-like value to convert.
 
     Returns
     -------
     pathlib.Path
         Absolute path.
     """
-    return Path(*parts).absolute()
+    return Path(path).absolute()
 
 
 def is_path(value: Any) -> bool:
@@ -255,3 +255,17 @@ def format_path(value: PathLike) -> str:
         for pattern in fiopath.cwd_patterns:
             result = result.replace(line, pattern.sub("", line))
     return result
+
+
+def unique_path(value: PathLike) -> Path:
+    path = Path(value)
+    if not path.exists():
+        return path
+    parent = path.parent
+    stem = path.stem
+    suffix = path.suffix
+    counter = 1
+    while path.exists():
+        path = parent / (f"{stem} [{counter:03d}]" + suffix)
+        counter += 1
+    return path
