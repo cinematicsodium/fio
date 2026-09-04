@@ -164,20 +164,20 @@ class FioPath:
 fiopath = FioPath()
 
 
-def to_path(path: PathLike) -> AbsolutePath:
-    """Convert a path-like value to an absolute path.
+def to_path(*parts: PathLike) -> AbsolutePath:
+    """Convert path parts to an absolute path.
 
     Parameters
     ----------
-    path : str or pathlib.Path
-        Path-like value to convert.
+    *parts : str or pathlib.Path
+        Path components joined like ``Path(*parts)``.
 
     Returns
     -------
     pathlib.Path
         Absolute path.
     """
-    return Path(path).absolute()
+    return Path(*parts).absolute()
 
 
 def is_path(value: Any) -> bool:
