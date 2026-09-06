@@ -34,7 +34,6 @@ def extract_alnums(value: str, out: type[list] = list) -> list[str]:
     list[str]
         Extracted runs.
     """
-    ...
 
 
 @overload
@@ -55,7 +54,6 @@ def extract_alnums(value: str, out: type[str], *, sep: str = " ") -> str:
     str
         Joined extracted runs.
     """
-    ...
 
 
 def extract_alnums(
@@ -97,7 +95,6 @@ def extract_alphas(value: str, out: type[list] = list) -> list[str]:
     list[str]
         Extracted runs.
     """
-    ...
 
 
 @overload
@@ -118,7 +115,6 @@ def extract_alphas(value: str, out: type[str], *, sep: str = " ") -> str:
     str
         Joined extracted runs.
     """
-    ...
 
 
 def extract_alphas(
@@ -160,7 +156,6 @@ def extract_digits(value: str, out: type[list] = list) -> list[str]:
     list[str]
         Extracted digit runs.
     """
-    ...
 
 
 @overload
@@ -179,7 +174,6 @@ def extract_digits(value: str, out: type[str]) -> str:
     str
         Joined digit runs.
     """
-    ...
 
 
 def extract_digits(value: str, out: type[list] | type[str] = list) -> list[str] | str:
@@ -220,10 +214,12 @@ def extract_float(value: Any):
     if isinstance(value, (float, int)):
         return float(value)
     m = RE_FLOAT_INT.match(str(value))
-    try:
-        return float(m.group())  # type: ignore
-    except Exception:
-        return None
+    if m:
+        try:
+            return float(m.group())  # type: ignore
+        except ValueError:
+            return None
+    return None
 
 
 @overload
@@ -242,7 +238,6 @@ def extract_words(value: str, out: type[list] = list) -> list[str]:
     list[str]
         Extracted word runs.
     """
-    ...
 
 
 @overload
@@ -263,7 +258,6 @@ def extract_words(value: str, out: type[str], sep: str = " ") -> str:
     str
         Joined word runs.
     """
-    ...
 
 
 def extract_words(
