@@ -86,6 +86,20 @@ def yaml_str(obj: Any, sort_keys: bool = False) -> str:
 
 
 def _fmt_str(obj: Any, func: Callable[[Any], str]) -> str:
+    """Format a value with a fallback string conversion.
+
+    Parameters
+    ----------
+    obj : Any
+        Value to format.
+    func : collections.abc.Callable[[Any], str]
+        Formatter to apply to non-scalar values.
+
+    Returns
+    -------
+    str
+        Formatted or fallback string.
+    """
     if isinstance(obj, SCALAR):
         return str(obj)
     try:
@@ -548,6 +562,20 @@ def valid_file(file: Path) -> bool:
 
 
 def _move(file: Path, dest: Path) -> bool:
+    """Move a file, creating its destination directory.
+
+    Parameters
+    ----------
+    file : pathlib.Path
+        Source file.
+    dest : pathlib.Path
+        Destination path.
+
+    Returns
+    -------
+    bool
+        Whether the transfer succeeded.
+    """
     try:
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(file, dest)

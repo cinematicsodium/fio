@@ -19,11 +19,43 @@ from .patterns import (
 
 
 @overload
-def extract_alnums(value: str, out: type[list] = list) -> list[str]: ...
+def extract_alnums(value: str, out: type[list] = list) -> list[str]:
+    """Extract alphanumeric runs as a list.
+
+    Parameters
+    ----------
+    value : str
+        Text to search.
+    out : type[list], default=list
+        Requested list output type.
+
+    Returns
+    -------
+    list[str]
+        Extracted runs.
+    """
+    ...
 
 
 @overload
-def extract_alnums(value: str, out: type[str], *, sep: str = " ") -> str: ...
+def extract_alnums(value: str, out: type[str], *, sep: str = " ") -> str:
+    """Extract alphanumeric runs as text.
+
+    Parameters
+    ----------
+    value : str
+        Text to search.
+    out : type[str]
+        Requested string output type.
+    sep : str, default=" "
+        Separator between runs.
+
+    Returns
+    -------
+    str
+        Joined extracted runs.
+    """
+    ...
 
 
 def extract_alnums(
@@ -50,11 +82,43 @@ def extract_alnums(
 
 
 @overload
-def extract_alphas(value: str, out: type[list] = list) -> list[str]: ...
+def extract_alphas(value: str, out: type[list] = list) -> list[str]:
+    """Extract alphabetic runs as a list.
+
+    Parameters
+    ----------
+    value : str
+        Text to search.
+    out : type[list], default=list
+        Requested list output type.
+
+    Returns
+    -------
+    list[str]
+        Extracted runs.
+    """
+    ...
 
 
 @overload
-def extract_alphas(value: str, out: type[str], *, sep: str = " ") -> str: ...
+def extract_alphas(value: str, out: type[str], *, sep: str = " ") -> str:
+    """Extract alphabetic runs as text.
+
+    Parameters
+    ----------
+    value : str
+        Text to search.
+    out : type[str]
+        Requested string output type.
+    sep : str, default=" "
+        Separator between runs.
+
+    Returns
+    -------
+    str
+        Joined extracted runs.
+    """
+    ...
 
 
 def extract_alphas(
@@ -81,11 +145,41 @@ def extract_alphas(
 
 
 @overload
-def extract_digits(value: str, out: type[list] = list) -> list[str]: ...
+def extract_digits(value: str, out: type[list] = list) -> list[str]:
+    """Extract digit runs as a list.
+
+    Parameters
+    ----------
+    value : str
+        Text to search.
+    out : type[list], default=list
+        Requested list output type.
+
+    Returns
+    -------
+    list[str]
+        Extracted digit runs.
+    """
+    ...
 
 
 @overload
-def extract_digits(value: str, out: type[str]) -> str: ...
+def extract_digits(value: str, out: type[str]) -> str:
+    """Extract digit runs as text.
+
+    Parameters
+    ----------
+    value : str
+        Text to search.
+    out : type[str]
+        Requested string output type.
+
+    Returns
+    -------
+    str
+        Joined digit runs.
+    """
+    ...
 
 
 def extract_digits(value: str, out: type[list] | type[str] = list) -> list[str] | str:
@@ -108,6 +202,19 @@ def extract_digits(value: str, out: type[list] | type[str] = list) -> list[str] 
 
 
 def extract_float(value: Any):
+    """Convert a number or numeric text prefix to a float.
+
+    Parameters
+    ----------
+    value : Any
+        Value containing a number.
+
+    Returns
+    -------
+    float or None
+        Parsed numeric value, or None if parsing fails or the input compares
+        equal to an empty string, True, False, or None (including 0 and 1).
+    """
     if value in ("", True, False, None):
         return None
     if isinstance(value, (float, int)):
@@ -120,11 +227,43 @@ def extract_float(value: Any):
 
 
 @overload
-def extract_words(value: str, out: type[list] = list) -> list[str]: ...
+def extract_words(value: str, out: type[list] = list) -> list[str]:
+    """Extract word runs as a list.
+
+    Parameters
+    ----------
+    value : str
+        Text to search.
+    out : type[list], default=list
+        Requested list output type.
+
+    Returns
+    -------
+    list[str]
+        Extracted word runs.
+    """
+    ...
 
 
 @overload
-def extract_words(value: str, out: type[str], sep: str = " ") -> str: ...
+def extract_words(value: str, out: type[str], sep: str = " ") -> str:
+    """Extract word runs as text.
+
+    Parameters
+    ----------
+    value : str
+        Text to search.
+    out : type[str]
+        Requested string output type.
+    sep : str, default=" "
+        Separator between runs.
+
+    Returns
+    -------
+    str
+        Joined word runs.
+    """
+    ...
 
 
 def extract_words(

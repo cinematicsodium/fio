@@ -14,6 +14,26 @@ def _compile(
     ignorecase: bool = True,
     verbose: bool = False,
 ) -> re.Pattern[str]:
+    """Compile a pattern with selected flags.
+
+    Parameters
+    ----------
+    pattern : str
+        Regular-expression source.
+    *flags : re.RegexFlag
+        Additional flags.
+    default : re.RegexFlag, default=re.NOFLAG
+        Base flags.
+    ignorecase : bool, default=True
+        Add ``re.IGNORECASE`` when needed.
+    verbose : bool, default=False
+        Add ``re.VERBOSE`` when needed.
+
+    Returns
+    -------
+    re.Pattern[str]
+        Compiled regular expression.
+    """
     flag_list = list(flags)
     for flag in flag_list:
         default |= flag

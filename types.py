@@ -7,10 +7,34 @@ from pydantic import BeforeValidator, StringConstraints
 
 
 def _resolve_none(value: Any) -> Any:
+    """Replace ``None`` with an empty string.
+
+    Parameters
+    ----------
+    value : Any
+        Value to normalize.
+
+    Returns
+    -------
+    Any
+        Original value or an empty string.
+    """
     return value if value is not None else ""
 
 
 def _fmt_int_str(value: Any) -> str:
+    """Format a value as an integer string when possible.
+
+    Parameters
+    ----------
+    value : Any
+        Value to format.
+
+    Returns
+    -------
+    str
+        Integer-formatted or original string value.
+    """
     value = _resolve_none(value)
     if isinstance(value, str):
         return value
@@ -21,6 +45,18 @@ def _fmt_int_str(value: Any) -> str:
 
 
 def _fmt_email_str(value: Any) -> str:
+    """Extract and normalize an email string.
+
+    Parameters
+    ----------
+    value : Any
+        Value containing an email address.
+
+    Returns
+    -------
+    str
+        Extracted email or fallback string.
+    """
     from .regex.transforms import find_email
 
     value = _resolve_none(value)

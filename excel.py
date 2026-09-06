@@ -20,6 +20,18 @@ class _RecordLoader:
     table_name: str | None = None
 
     def load(self) -> list[XLRecord]:
+        """Load the configured file into normalized records.
+
+        Parameters
+        ----------
+        None
+            This method uses its configured attributes.
+
+        Returns
+        -------
+        list[dict[str, Any]]
+            Normalized row records.
+        """
         self._validate()
         extension = self.path.suffix.lower()
         if extension == ".csv":
@@ -33,6 +45,25 @@ class _RecordLoader:
         return _frame_to_records(frame)
 
     def _validate(self) -> None:
+        """Validate the configured path and Excel options.
+
+        Parameters
+        ----------
+        None
+            This method uses its configured attributes.
+
+        Returns
+        -------
+        None
+            This method returns after successful validation.
+
+        Raises
+        ------
+        FileNotFoundError
+            If the configured file does not exist.
+        ValueError
+            If the file type or options are invalid.
+        """
         extension = self.path.suffix.lower()
         if not self.path.is_file():
             raise FileNotFoundError(f"File does not exist: {self.path}")
@@ -51,6 +82,18 @@ class _RecordLoader:
             raise ValueError("Named tables are not supported for .xls files.")
 
     def _read_excel(self, engine: str) -> pd.DataFrame:
+        """Read the configured workbook with a pandas engine.
+
+        Parameters
+        ----------
+        engine : str
+            Pandas Excel reader engine.
+
+        Returns
+        -------
+        pandas.DataFrame
+            Workbook rows.
+        """
         return pd.read_excel(
             self.path,
             sheet_name=self.sheet_name or 0,
@@ -58,6 +101,23 @@ class _RecordLoader:
         )  # type: ignore
 
     def _read_table(self) -> pd.DataFrame:
+        """Read the configured named Excel table.
+
+        Parameters
+        ----------
+        None
+            This method uses its configured attributes.
+
+        Returns
+        -------
+        pandas.DataFrame
+            Named-table rows.
+
+        Raises
+        ------
+        ValueError
+            If the named table is absent.
+        """
         workbook = load_workbook(
             self.path,
             read_only=False,
@@ -93,6 +153,19 @@ class _RecordLoader:
 
 
 def _parse(value: Any) -> Any:
+    """Normalize a spreadsheet cell value.
+
+    Parameters
+    ----------
+    value : Any
+        Cell value to normalize.
+
+    Returns
+    -------
+    Any
+        An empty string for missing data, a float for numbers, a parsed
+        datetime for ISO-formattable values, or the original value otherwise.
+    """
     if pd.isna(value):
         return ""
     if isinstance(value, bool):
@@ -105,6 +178,18 @@ def _parse(value: Any) -> Any:
 
 
 def _frame_to_records(frame: pd.DataFrame) -> list[XLRecord]:
+    """Convert a dataframe to records with unique column keys.
+
+    Parameters
+    ----------
+    frame : pandas.DataFrame
+        Dataframe to convert.
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        Normalized row records.
+    """
     frame.columns = _unique_keys(list(frame.columns))
     records = [
         {key: _parse(value) for key, value in row.items()}
@@ -114,6 +199,18 @@ def _frame_to_records(frame: pd.DataFrame) -> list[XLRecord]:
 
 
 def _unique_keys(columns: list[Any]) -> list[str]:
+    """Make duplicate or empty column names unique.
+
+    Parameters
+    ----------
+    columns : list[Any]
+        Source column names.
+
+    Returns
+    -------
+    list[str]
+        Unique string keys.
+    """
     keys: list[str] = []
     counts: dict[str, int] = {}
     for column in columns:

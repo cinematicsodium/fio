@@ -116,6 +116,20 @@ def generate_combinations(
 
 
 def _max(max_value: NumberType | None, target: NumberType) -> NumberType:
+    """Resolve the largest generated value.
+
+    Parameters
+    ----------
+    max_value : int, float, or None
+        Requested upper value limit.
+    target : int or float
+        Target sum.
+
+    Returns
+    -------
+    int or float
+        Upper limit bounded by the target.
+    """
     return target if max_value is None else min(max_value, target)
 
 
@@ -124,6 +138,22 @@ def _values(
     max_value: NumberType,
     random_values: bool,
 ) -> list[int]:
+    """Generate bounded candidate integers.
+
+    Parameters
+    ----------
+    min_value : int or float
+        Smallest candidate value.
+    max_value : int or float
+        Largest candidate value.
+    random_values : bool
+        Whether to sample values randomly.
+
+    Returns
+    -------
+    list[int]
+        At most ``MAX_VALUES_LEN`` candidate values.
+    """
     if random_values:
         range_length = min(int(max_value - min_value) + 1, MAX_VALUES_LEN)
         values = [
@@ -137,6 +167,25 @@ def _values(
 def _check_numbers(
     target: NumberType, values: Iterable[NumberType]
 ) -> list[NumberType]:
+    """Validate and materialize numeric inputs.
+
+    Parameters
+    ----------
+    target : int or float
+        Required target sum.
+    values : collections.abc.Iterable[int | float]
+        Candidate values.
+
+    Returns
+    -------
+    list[int | float]
+        Materialized candidate values.
+
+    Raises
+    ------
+    TypeError
+        If the target or any value is not real.
+    """
     values = list(values)
     if not isinstance(target, Real):
         raise TypeError("target must be a real number")
@@ -150,6 +199,27 @@ def _check_sizes(
     min_size: int,
     max_size: int | None,
 ) -> int:
+    """Validate sizes and resolve the maximum size.
+
+    Parameters
+    ----------
+    value_count : int
+        Number of candidate values.
+    min_size : int
+        Smallest allowed combination size.
+    max_size : int or None
+        Requested largest combination size.
+
+    Returns
+    -------
+    int
+        Valid maximum size.
+
+    Raises
+    ------
+    ValueError
+        If the requested sizes are invalid.
+    """
     if min_size < 1:
         raise ValueError("min_size must be at least 1")
     limit = value_count if max_size is None else min(max_size, value_count)
@@ -159,6 +229,27 @@ def _check_sizes(
 
 
 def _check_search_size(value_count: int, min_size: int, max_size: int) -> None:
+    """Reject combination searches exceeding the configured limit.
+
+    Parameters
+    ----------
+    value_count : int
+        Number of candidate values.
+    min_size : int
+        Smallest combination size.
+    max_size : int
+        Largest combination size.
+
+    Returns
+    -------
+    None
+        This function returns after a valid size check.
+
+    Raises
+    ------
+    ValueError
+        If the search would create too many combinations.
+    """
     possible = sum(comb(value_count, size) for size in range(min_size, max_size + 1))
     if possible > MAX_COMBINATIONS:
         raise ValueError(
@@ -173,6 +264,24 @@ def _matches(
     min_size: int,
     max_size: int,
 ) -> list[NumberGroup]:
+    """Find unique value groups that equal the target.
+
+    Parameters
+    ----------
+    values : list[int | float]
+        Candidate values.
+    target : int or float
+        Required group sum.
+    min_size : int
+        Smallest group size.
+    max_size : int
+        Largest group size.
+
+    Returns
+    -------
+    list[tuple[int | float, ...]]
+        Sorted matching groups.
+    """
     matches = {
         tuple(sorted(group, reverse=True))
         for size in range(min_size, max_size + 1)
@@ -186,6 +295,20 @@ def _limit(
     groups: list[NumberGroup],
     occurrence_limits: OccurrenceLimits,
 ) -> list[NumberGroup]:
+    """Select groups within cumulative occurrence limits.
+
+    Parameters
+    ----------
+    groups : list[tuple[int | float, ...]]
+        Matching groups to select from.
+    occurrence_limits : dict[int | float, int]
+        Available count for each value.
+
+    Returns
+    -------
+    list[tuple[int | float, ...]]
+        Accepted groups.
+    """
     used: Counter[NumberType] = Counter()
     accepted: list[NumberGroup] = []
     for group in groups:
@@ -201,6 +324,22 @@ def _fits_limits(
     used: Counter[NumberType],
     occurrence_limits: OccurrenceLimits,
 ) -> bool:
+    """Return whether a group's counts fit remaining limits.
+
+    Parameters
+    ----------
+    counts : collections.Counter[int | float]
+        Counts for a candidate group.
+    used : collections.Counter[int | float]
+        Counts already accepted.
+    occurrence_limits : dict[int | float, int]
+        Maximum count for each value.
+
+    Returns
+    -------
+    bool
+        Whether accepting the group stays within every limit.
+    """
     return all(
         used[number] + count <= occurrence_limits.get(number, count)
         for number, count in counts.items()

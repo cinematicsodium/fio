@@ -11,15 +11,51 @@ from .types import AbsolutePath, PathLike
 
 
 def _path_strings(path: Path) -> tuple[str, str]:
+    """Return native and POSIX strings for a path.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        Path to format.
+
+    Returns
+    -------
+    tuple[str, str]
+        Native and POSIX path strings.
+    """
     return str(path), path.as_posix()
 
 
 def _to_pattern(path: Path) -> re.Pattern[str]:
+    """Compile a separator-tolerant path pattern.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        Path to match.
+
+    Returns
+    -------
+    re.Pattern[str]
+        Compiled path pattern.
+    """
     return re.compile(re.escape(path.as_posix()).replace("/", r"[\\/]+") + r"[\\/]*")
 
 
 @lru_cache(maxsize=1)
 def _cwd_variants(cwd: Path) -> tuple[Path, ...]:
+    """Return common absolute and relative forms of a directory.
+
+    Parameters
+    ----------
+    cwd : pathlib.Path
+        Current directory.
+
+    Returns
+    -------
+    tuple[pathlib.Path, ...]
+        Path forms ordered from longest to shortest.
+    """
     parent = cwd.parent
     paths = {
         cwd,
@@ -35,6 +71,18 @@ def _cwd_variants(cwd: Path) -> tuple[Path, ...]:
 
 @lru_cache(maxsize=1)
 def _cwd_patterns(cwd: Path) -> tuple[re.Pattern[str], ...]:
+    """Compile patterns for common forms of a directory.
+
+    Parameters
+    ----------
+    cwd : pathlib.Path
+        Current directory.
+
+    Returns
+    -------
+    tuple[re.Pattern[str], ...]
+        Patterns ordered from longest to shortest.
+    """
     patterns = {_to_pattern(path) for path in _cwd_variants(cwd)}
     return tuple(
         sorted(patterns, key=lambda pattern: len(pattern.pattern), reverse=True)
@@ -156,6 +204,18 @@ class FioPath:
         return _cwd_patterns(self.cwd)
 
     def _file(self, name: str) -> Path:
+        """Return a default sandbox file path.
+
+        Parameters
+        ----------
+        name : str
+            File name within the sandbox.
+
+        Returns
+        -------
+        pathlib.Path
+            File path with an existing parent directory.
+        """
         path = self.sandbox_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         return path
@@ -258,6 +318,18 @@ def format_path(value: PathLike) -> str:
 
 
 def unique_path(value: PathLike) -> Path:
+    """Return an unused version of a file path.
+
+    Parameters
+    ----------
+    value : str or pathlib.Path
+        Requested file path.
+
+    Returns
+    -------
+    pathlib.Path
+        Original path when unused, otherwise a numbered sibling path.
+    """
     path = Path(value)
     if not path.exists():
         return path
