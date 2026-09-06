@@ -209,7 +209,7 @@ def extract_float(value: Any):
         Parsed numeric value, or None if parsing fails or the input compares
         equal to an empty string, True, False, or None (including 0 and 1).
     """
-    if value in ("", True, False, None):
+    if isinstance(value, bool) or value in ("", None):
         return None
     if isinstance(value, (float, int)):
         return float(value)
