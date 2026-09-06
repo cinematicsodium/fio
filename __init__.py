@@ -50,6 +50,7 @@ from .regex import extract_words as extract_words
 from .regex import find_email as find_email
 from .regex import format_camel as format_camel
 from .regex import to_snake_case as to_snake_case
+from .sounds import play_notification as play_notification
 from .text import normalize as normalize
 from .text import sorted_unique as sorted_unique
 from .text import uuid_str as uuid_str
@@ -83,6 +84,7 @@ __all__ = [
     "load_yaml",
     "normalize",
     "now",
+    "play_notification",
     "pp",
     "pprint",
     "print",
