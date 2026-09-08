@@ -22,6 +22,7 @@ from .files import load as load
 from .files import load_json as load_json
 from .files import load_lines as load_lines
 from .files import load_yaml as load_yaml
+from .files import move_files as move_files
 from .files import pp as pp
 from .files import pprint as pprint
 from .files import read_pdf as read_pdf
@@ -82,6 +83,7 @@ __all__ = [
     "load_json",
     "load_lines",
     "load_yaml",
+    "move_files",
     "normalize",
     "now",
     "play_notification",
