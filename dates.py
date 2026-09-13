@@ -39,7 +39,7 @@ def now() -> datetime:
     datetime.datetime
         Current local date and time.
     """
-    return datetime.now()  # ruff: ignore[DTZ005]
+    return datetime.now()
 
 
 def find_datetime(
