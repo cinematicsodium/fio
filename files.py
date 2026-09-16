@@ -211,7 +211,9 @@ def read_text(file: PathLike = TXT_FILE) -> str:
     str
         File contents.
     """
-    return Path(file).read_text(encoding="utf-8", errors="ignore")
+    return (
+        Path(file).expanduser().resolve().read_text(encoding="utf-8", errors="ignore")
+    )
 
 
 def read_csv(file: PathLike = CSV_FILE, *, sep: Seperator = "\t") -> list[dict]:
