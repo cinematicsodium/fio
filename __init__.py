@@ -33,6 +33,7 @@ from .files import save as save
 from .files import save_json as save_json
 from .files import save_lines as save_lines
 from .files import save_yaml as save_yaml
+from .files import write_csv as write_csv
 from .files import write_text as write_text
 from .files import yaml_str as yaml_str
 from .files import yprint as yprint
@@ -111,6 +112,7 @@ __all__ = [
     "types",
     "unique_path",
     "uuid_str",
+    "write_csv",
     "write_text",
     "yaml_str",
     "yprint",

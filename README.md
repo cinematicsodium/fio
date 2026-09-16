@@ -59,7 +59,9 @@ leaves the destination untouched.
 errors. `write_text` serializes non-string inputs as JSON.
 
 `read_csv(file, *, sep=",")` returns header-keyed row dictionaries with string
-values. Set `sep` to `"\\t"` or `";"` for tab- or semicolon-delimited files.
+values. `write_csv(data, file=CSV_FILE, *, sep=",")` accepts row dictionaries
+or header-keyed lists; column lists must be the same length. Set `sep` to
+`"\\t"` or `";"` for tab- or semicolon-delimited files.
 
 `json_str`, `yaml_str`, and `normalize` convert values such as paths, enums,
 collections, and dates into serializable forms. Path formatting can shorten

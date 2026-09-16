@@ -238,6 +238,43 @@ def read_csv(file: PathLike = CSV_FILE, *, sep: Seperator = ",") -> list[dict]:
         return list(csv.DictReader(csv_file, delimiter=sep))
 
 
+def write_csv(
+    data: list[dict] | dict[str, list],
+    file: PathLike = CSV_FILE,
+    *,
+    sep: Seperator = ",",
+) -> None:
+    """Write row- or column-oriented data to a CSV file.
+
+    Parameters
+    ----------
+    data : list[dict] or dict[str, list]
+        Row dictionaries or header-keyed columns. Column lists must be the
+        same length.
+    file : str or pathlib.Path, optional
+        CSV destination.
+    sep : {",", "\\t", ";"}, default=","
+        Column separator.
+
+    Raises
+    ------
+    ValueError
+        If column lists have unequal lengths.
+    """
+    rows = (
+        [dict(zip(data, row)) for row in zip(*data.values(), strict=True)]
+        if isinstance(data, dict)
+        else data
+    )
+    fieldnames = list(dict.fromkeys(key for row in rows for key in row))
+    path = Path(file)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as csv_file:
+        writer = csv.DictWriter(csv_file, fieldnames=fieldnames, delimiter=sep)
+        writer.writeheader()
+        writer.writerows(rows)
+
+
 def write_text(data: Any, file: PathLike = TXT_FILE) -> str:
     """Write text or JSON-serialized data to a file.
 
