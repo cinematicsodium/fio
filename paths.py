@@ -168,6 +168,17 @@ class FioPath:
         return self._file("file.yaml")
 
     @property
+    def csv_file(self) -> Path:
+        """Return the default CSV file.
+
+        Returns
+        -------
+        pathlib.Path
+            Default CSV file.
+        """
+        return self._file("file.csv")
+
+    @property
     def cwd_variants(self) -> tuple[Path, ...]:
         """Return equivalent forms of the current directory and its parent.
 

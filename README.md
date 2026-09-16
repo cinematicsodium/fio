@@ -23,10 +23,10 @@ python3 -m pip install xlrd PyMuPDF
 ```
 
 Importing `fio` creates a `files/` directory in the current working directory.
-The default `TXT_FILE`, `JSON_FILE`, and `YAML_FILE` paths point to
-`files/file.txt`, `files/file.json`, and `files/file.yaml`; these constants and
-function defaults are captured at import time. Pass explicit paths when working
-with your own files.
+The default `TXT_FILE`, `JSON_FILE`, `YAML_FILE`, and `CSV_FILE` paths point to
+`files/file.txt`, `files/file.json`, `files/file.yaml`, and `files/file.csv`;
+these constants and function defaults are captured at import time. Pass explicit
+paths when working with your own files.
 
 ## Read and write files
 
@@ -57,6 +57,9 @@ leaves the destination untouched.
 `write_text` otherwise. `load(file)` always returns raw text; use `load_json` or
 `load_yaml` to decode structured data. Text I/O uses UTF-8 and ignores encoding
 errors. `write_text` serializes non-string inputs as JSON.
+
+`read_csv(file, *, sep=",")` returns header-keyed row dictionaries with string
+values. Set `sep` to `"\\t"` or `";"` for tab- or semicolon-delimited files.
 
 `json_str`, `yaml_str`, and `normalize` convert values such as paths, enums,
 collections, and dates into serializable forms. Path formatting can shorten

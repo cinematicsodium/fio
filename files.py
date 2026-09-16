@@ -1,11 +1,12 @@
 """Serialize, print, read, write, and transfer files."""
 
+import csv
 import json
 import shutil
 import warnings
 from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from rich.console import Console
@@ -19,9 +20,13 @@ from .types import SCALAR, PathLike
 warnings.filterwarnings("ignore", module=r"pymupdf(\..*)?")
 warnings.filterwarnings("ignore", module=r"mupdf(\..*)?")
 console = Console()
+
 TXT_FILE = fiopath.txt_file
 JSON_FILE = fiopath.json_file
 YAML_FILE = fiopath.yaml_file
+CSV_FILE = fiopath.csv_file
+
+Seperator = Literal[",", "\t", ";"]
 
 
 class TransferResults(BaseModel):
@@ -207,6 +212,30 @@ def read_text(file: PathLike = TXT_FILE) -> str:
         File contents.
     """
     return Path(file).read_text(encoding="utf-8", errors="ignore")
+
+
+def read_csv(file: PathLike = CSV_FILE, *, sep: Seperator = ",") -> list[dict]:
+    """Read a CSV file into row dictionaries.
+
+    Parameters
+    ----------
+    file : str or pathlib.Path, optional
+        CSV file to read.
+    sep : {",", "\\t", ";"}, default=","
+        Column separator.
+
+    Returns
+    -------
+    list[dict[str, str]]
+        Rows keyed by the header values.
+    """
+    with (
+        Path(file)
+        .expanduser()
+        .resolve()
+        .open(encoding="utf-8", errors="ignore", newline="") as csv_file
+    ):
+        return list(csv.DictReader(csv_file, delimiter=sep))
 
 
 def write_text(data: Any, file: PathLike = TXT_FILE) -> str:

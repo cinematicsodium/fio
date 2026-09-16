@@ -13,6 +13,7 @@ from .dates import find_datetime as find_datetime
 from .dates import now as now
 from .dates import to_datetime as to_datetime
 from .excel import read_excel as read_excel
+from .files import CSV_FILE as CSV_FILE
 from .files import JSON_FILE as JSON_FILE
 from .files import TXT_FILE as TXT_FILE
 from .files import YAML_FILE as YAML_FILE
@@ -25,6 +26,7 @@ from .files import load_yaml as load_yaml
 from .files import move_files as move_files
 from .files import pp as pp
 from .files import pprint as pprint
+from .files import read_csv as read_csv
 from .files import read_pdf as read_pdf
 from .files import read_text as read_text
 from .files import save as save
@@ -57,6 +59,7 @@ from .text import sorted_unique as sorted_unique
 from .text import uuid_str as uuid_str
 
 __all__ = [
+    "CSV_FILE",
     "JSON_FILE",
     "TXT_FILE",
     "YAML_FILE",
@@ -90,6 +93,7 @@ __all__ = [
     "pp",
     "pprint",
     "print",
+    "read_csv",
     "read_excel",
     "read_pdf",
     "read_text",
