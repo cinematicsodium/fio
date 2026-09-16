@@ -214,14 +214,14 @@ def read_text(file: PathLike = TXT_FILE) -> str:
     return Path(file).read_text(encoding="utf-8", errors="ignore")
 
 
-def read_csv(file: PathLike = CSV_FILE, *, sep: Seperator = ",") -> list[dict]:
+def read_csv(file: PathLike = CSV_FILE, *, sep: Seperator = "\t") -> list[dict]:
     """Read a CSV file into row dictionaries.
 
     Parameters
     ----------
     file : str or pathlib.Path, optional
         CSV file to read.
-    sep : {",", "\\t", ";"}, default=","
+    sep : {",", "\\t", ";"}, default="\\t"
         Column separator.
 
     Returns
@@ -242,7 +242,7 @@ def write_csv(
     data: list[dict] | dict[str, list],
     file: PathLike = CSV_FILE,
     *,
-    sep: Seperator = ",",
+    sep: Seperator = "\t",
 ) -> None:
     """Write row- or column-oriented data to a CSV file.
 
@@ -253,7 +253,7 @@ def write_csv(
         same length.
     file : str or pathlib.Path, optional
         CSV destination.
-    sep : {",", "\\t", ";"}, default=","
+    sep : {",", "\\t", ";"}, default="\\t"
         Column separator.
 
     Raises

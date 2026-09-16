@@ -58,10 +58,10 @@ leaves the destination untouched.
 `load_yaml` to decode structured data. Text I/O uses UTF-8 and ignores encoding
 errors. `write_text` serializes non-string inputs as JSON.
 
-`read_csv(file, *, sep=",")` returns header-keyed row dictionaries with string
-values. `write_csv(data, file=CSV_FILE, *, sep=",")` accepts row dictionaries
+`read_csv(file, *, sep="\\t")` returns header-keyed row dictionaries with string
+values. `write_csv(data, file=CSV_FILE, *, sep="\\t")` accepts row dictionaries
 or header-keyed lists; column lists must be the same length. Set `sep` to
-`"\\t"` or `";"` for tab- or semicolon-delimited files.
+`","` or `";"` for comma- or semicolon-delimited files.
 
 `json_str`, `yaml_str`, and `normalize` convert values such as paths, enums,
 collections, and dates into serializable forms. Path formatting can shorten

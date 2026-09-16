@@ -80,3 +80,19 @@ def test_write_csv_rejects_mismatched_columns(tmp_path: Path) -> None:
         write_csv({"name": ["notebook", "pen"], "count": [2]}, source)
 
     assert not source.exists()
+
+
+def test_csv_defaults_to_tabs(tmp_path: Path) -> None:
+    """Use tabs when no CSV separator is supplied.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        Temporary directory containing the CSV file.
+    """
+    source = tmp_path / "items.csv"
+
+    write_csv([{"name": "notebook", "count": 2}], source)
+
+    assert source.read_text() == "name\tcount\nnotebook\t2\n"
+    assert read_csv(source) == [{"name": "notebook", "count": "2"}]
