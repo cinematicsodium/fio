@@ -3,14 +3,27 @@
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Any, TypeAlias, TypedDict
+from warnings import filterwarnings
 
 import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.utils.cell import range_boundaries
 
-XLRecord: TypeAlias = dict[str, Any]
+filterwarnings("ignore", category=UserWarning, module="openpyxl")
+
+ExcelRow: TypeAlias = dict[str, Any]
 _SUPPORTED = (".csv", ".xls", ".xlsm", ".xlsx")
+
+
+class TableDict(TypedDict):
+    table_name: str
+    column_names: list[str]
+
+
+class WorksheetDict(TypedDict):
+    sheet_name: str
+    tables: list[TableDict]
 
 
 @dataclass
@@ -19,7 +32,7 @@ class _RecordLoader:
     sheet_name: str | None = None
     table_name: str | None = None
 
-    def load(self) -> list[XLRecord]:
+    def load(self) -> list[ExcelRow]:
         """Load the configured file into normalized records.
 
         Parameters
@@ -177,7 +190,7 @@ def _parse(value: Any) -> Any:
     return value
 
 
-def _frame_to_records(frame: pd.DataFrame) -> list[XLRecord]:
+def _frame_to_records(frame: pd.DataFrame) -> list[ExcelRow]:
     """Convert a dataframe to records with unique column keys.
 
     Parameters
@@ -225,7 +238,7 @@ def read_excel(
     *,
     sheet_name: str | None = None,
     table_name: str | None = None,
-) -> list[XLRecord]:
+) -> list[ExcelRow]:
     """Load CSV or Excel rows as dictionaries with unique snake_case keys.
 
     Parameters
@@ -251,3 +264,20 @@ def read_excel(
     """
     records = _RecordLoader(Path(file_path), sheet_name, table_name).load()
     return records
+
+
+def inspect_workbook(file: str | Path):
+    workbook = load_workbook(file, read_only=False, data_only=False)
+    return [
+        WorksheetDict(
+            sheet_name=sheet.title,
+            tables=[
+                TableDict(
+                    table_name=tbl.name,
+                    column_names=tbl.column_names,
+                )
+                for tbl in sheet.tables.values()
+            ],
+        )
+        for sheet in workbook.worksheets
+    ]
