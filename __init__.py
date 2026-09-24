@@ -10,7 +10,7 @@ from tabulate import tabulate
 
 from . import regex, types
 from .dates import find_datetime, now, to_datetime
-from .excel import read_excel
+from .excel import inspect_workbook, read_excel
 from .files import (
     CSV_FILE,
     JSON_FILE,
@@ -76,6 +76,7 @@ __all__ = [
     "format_path",
     "ic",
     "inspect",
+    "inspect_workbook",
     "is_path",
     "jprint",
     "json_str",
