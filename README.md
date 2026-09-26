@@ -111,6 +111,13 @@ the destination. Unequal column lengths raise `polars.exceptions.ShapeError`
 before the destination is opened. `save_excel` creates a new `.xlsx` workbook;
 it does not append to or preserve sheets in an existing workbook.
 
+`inspect_workbook(file)` returns a `Workbook` model containing the path,
+worksheets, named tables, and columns for an `.xlsx` or `.xlsm` file. Each column
+includes up to five sample values with native cell types and `None` for blanks.
+Samples exclude headers and totals; formula values come from cached results.
+Sheets without tables and header-only tables remain in the result. The workbook
+is opened once, and read errors propagate to the caller.
+
 ## Read PDF forms
 
 `read_pdf(file)` reads PDF **form fields**, returning a dictionary with

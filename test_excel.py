@@ -1,14 +1,15 @@
 """CSV and Excel I/O regression checks."""
 
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import polars as pl
 import pytest
 from fastexcel import CalamineError
 from openpyxl import Workbook
+from openpyxl.worksheet.table import Table
 
-from fio.excel import read_csv, read_excel, save_csv, save_excel
+from fio.excel import inspect_workbook, read_csv, read_excel, save_csv, save_excel
 from fio.paths import fiopath
 
 
@@ -190,3 +191,49 @@ def test_writers_keep_late_keys_and_reject_unequal_columns(tmp_path: Path) -> No
         with pytest.raises(pl.exceptions.ShapeError):
             save({"name": ["a", "b"], "count": [1]}, source, **options)
         assert source.read_bytes() == original
+
+
+def test_inspect_workbook(tmp_path: Path) -> None:
+    """Return ordered metadata and bounded typed samples, including empty tables."""
+    source = tmp_path / "items.xlsx"
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Items"
+    sheet.append(["name", "count", "enabled", "day"])
+    for index in range(7):
+        sheet.append([f"item {index}", index, True, datetime(2026, 9, 25)])
+    sheet["B3"] = None
+    sheet.add_table(Table(displayName="Stock", ref="A1:D8"))
+    sheet["F1"], sheet["F2"], sheet["F3"] = "amount", 2, 99
+    sheet.add_table(Table(displayName="Totals", ref="F1:F3", totalsRowCount=1))
+    sheet["H1"] = "empty"
+    sheet.add_table(Table(displayName="HeaderOnly", ref="H1:H1"))
+    workbook.create_sheet("Notes")
+    workbook.save(source)
+    workbook.close()
+
+    result = inspect_workbook(str(source))
+    assert result.file_path == source
+    assert [sheet.sheet_name for sheet in result.worksheets] == ["Items", "Notes"]
+    stock, totals, empty = result.worksheets[0].tables
+    assert [table.table_name for table in result.worksheets[0].tables] == [
+        "Stock",
+        "Totals",
+        "HeaderOnly",
+    ]
+    assert [column.column_name for column in stock.columns] == [
+        "name",
+        "count",
+        "enabled",
+        "day",
+    ]
+    assert stock.columns[0].sample_data == [f"item {i}" for i in range(5)]
+    assert stock.columns[1].sample_data == [0, None, 2, 3, 4]
+    assert stock.columns[2].sample_data == [True] * 5
+    assert stock.columns[3].sample_data == [datetime(2026, 9, 25)] * 5
+    assert totals.columns[0].sample_data == [2]
+    assert empty.columns[0].column_name == "empty"
+    assert empty.columns[0].sample_data == []
+    assert result.worksheets[1].tables == []
+    with pytest.raises(FileNotFoundError):
+        inspect_workbook(tmp_path / "missing.xlsx")

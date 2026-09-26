@@ -8,6 +8,7 @@ from warnings import filterwarnings
 
 import polars as pl
 from openpyxl import load_workbook
+from openpyxl.utils.cell import range_boundaries
 from pydantic import Field
 
 from .models import BaseModel
@@ -219,52 +220,61 @@ def save_excel(
     )
 
 
-def inspect_workbook(file: str | Path):
-    _load_wb = lambda: load_workbook(file, read_only=False, data_only=False)
-    worksheets: list[Worksheet] = []
-    with closing(_load_wb()) as src_workbook:
-        worksheets.extend(
-            Worksheet(
-                sheet_name=sheet.title,
-                tables=[Table(table_name=table_name) for table_name in sheet.tables],
-            )
-            for sheet in src_workbook.worksheets
-        )
+def inspect_workbook(file: str | Path) -> Workbook:
+    """Describe worksheets, named tables, and their first five data rows.
 
-    for sheet in worksheets:
-        for table in sheet.tables[:]:
-            columns = _extract_columns(file, sheet.sheet_name, table.table_name)
-            if not columns:
-                sheet.tables.remove(table)
-                continue
-            table.columns.extend(columns)
+    Parameters
+    ----------
+    file : str or pathlib.Path
+        XLSX or XLSM workbook to inspect.
 
+    Returns
+    -------
+    Workbook
+        Input path and worksheets in workbook order, including sheets without
+        tables. Each table contains its columns and up to five sample values
+        per column. Samples retain native cell types and None for empty cells;
+        headers and totals are excluded. Header-only tables retain their columns
+        with empty sample lists.
 
-def _extract_columns(
-    file: str | Path, sheet_name: str | None = None, table_name: str | None = None
-):
-    from .text import normalize
-
-    columns: list[Column] = []
-    try:
-        df = pl.read_excel(
-            source=file,
-            sheet_name=sheet_name,
-            table_name=table_name,
-        )
-        if not df.columns:
-            return columns
-
-        col_data = df.to_dict(as_series=False)
-        for col_name, col_values in col_data.items():
-            column = Column(
-                column_name=col_name,
-                sample_data=[
-                    (val if isinstance(val, str) else normalize(str(val)))
-                    for val in col_values[:5]
-                ],
-            )
-            columns.append(column)
-    except Exception:
-        pass
-    return columns
+    Notes
+    -----
+    Formula samples use cached results; formulas are not calculated. File and
+    workbook-reading errors propagate to the caller.
+    """
+    path = Path(file).expanduser()
+    result = Workbook(file_path=path)
+    with closing(load_workbook(path, read_only=False, data_only=True)) as source:
+        for sheet in source.worksheets:
+            worksheet = Worksheet(sheet_name=sheet.title)
+            for table in sheet.tables.values():
+                min_col, min_row, max_col, max_row = range_boundaries(table.ref)
+                min_row += table.headerRowCount or 0
+                max_row -= table.totalsRowCount or 0
+                rows = (
+                    list(
+                        sheet.iter_rows(
+                            min_row=min_row,
+                            max_row=min(max_row, min_row + 4),
+                            min_col=min_col,
+                            max_col=max_col,
+                            values_only=True,
+                        )
+                    )
+                    if min_row <= max_row
+                    else []
+                )
+                worksheet.tables.append(
+                    Table(
+                        table_name=table.name,
+                        columns=[
+                            Column(
+                                column_name=column.name,
+                                sample_data=[row[index] for row in rows],
+                            )
+                            for index, column in enumerate(table.tableColumns)
+                        ],
+                    )
+                )
+            result.worksheets.append(worksheet)
+    return result
