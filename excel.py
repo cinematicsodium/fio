@@ -1,24 +1,18 @@
-"""Load CSV and Excel data into normalized records."""
+"""Read, write, and inspect CSV and Excel data."""
 
+from collections.abc import Sequence
 from contextlib import closing
-from dataclasses import dataclass
-from datetime import datetime
 from pathlib import Path
-from typing import Any, TypeAlias, TypedDict
+from typing import Any, TypedDict
 from warnings import filterwarnings
 
-import pandas as pd
 import polars as pl
 from openpyxl import load_workbook
-from openpyxl.utils.cell import range_boundaries
 from pydantic import Field
 
-from fio import BaseModel
+from .models import BaseModel
 
 filterwarnings("ignore", category=UserWarning, module="openpyxl")
-
-ExcelRow: TypeAlias = dict[str, Any]
-_SUPPORTED = (".csv", ".xls", ".xlsm", ".xlsx")
 
 
 class Column(BaseModel):
@@ -51,244 +45,178 @@ class WorksheetDict(TypedDict):
     tables: list[TableDict]
 
 
-@dataclass
-class _RecordLoader:
-    path: Path
-    sheet_name: str | None = None
-    table_name: str | None = None
-
-    def load(self) -> list[ExcelRow]:
-        """Load the configured file into normalized records.
-
-        Parameters
-        ----------
-        None
-            This method uses its configured attributes.
-
-        Returns
-        -------
-        list[dict[str, Any]]
-            Normalized row records.
-        """
-        self._validate()
-        extension = self.path.suffix.lower()
-        if extension == ".csv":
-            frame = pd.read_csv(self.path)
-        elif extension == ".xls":
-            frame = self._read_excel("xlrd")
-        elif self.table_name is not None:
-            frame = self._read_table()
-        else:
-            frame = self._read_excel("openpyxl")
-        return _frame_to_records(frame)
-
-    def _validate(self) -> None:
-        """Validate the configured path and Excel options.
-
-        Parameters
-        ----------
-        None
-            This method uses its configured attributes.
-
-        Returns
-        -------
-        None
-            This method returns after successful validation.
-
-        Raises
-        ------
-        FileNotFoundError
-            If the configured file does not exist.
-        ValueError
-            If the file type or options are invalid.
-        """
-        extension = self.path.suffix.lower()
-        if not self.path.is_file():
-            raise FileNotFoundError(f"File does not exist: {self.path}")
-        if extension not in _SUPPORTED:
-            supported = ", ".join(_SUPPORTED)
-            raise ValueError(
-                f"Unsupported file type: {extension or '<none>'}. "
-                f"Supported file types: {supported}."
-            )
-        if extension == ".csv" and (
-            self.sheet_name is not None or self.table_name is not None
-        ):
-            option = "sheet_name" if self.sheet_name is not None else "table_name"
-            raise ValueError(f"{option} is not valid for CSV files.")
-        if extension == ".xls" and self.table_name is not None:
-            raise ValueError("Named tables are not supported for .xls files.")
-
-    def _read_excel(self, engine: str) -> pd.DataFrame:
-        """Read the configured workbook with a pandas engine.
-
-        Parameters
-        ----------
-        engine : str
-            Pandas Excel reader engine.
-
-        Returns
-        -------
-        pandas.DataFrame
-            Workbook rows.
-        """
-        return pd.read_excel(
-            self.path,
-            sheet_name=self.sheet_name or 0,
-            engine=engine,  # type: ignore
-        )  # type: ignore
-
-    def _read_table(self) -> pd.DataFrame:
-        """Read the configured named Excel table.
-
-        Parameters
-        ----------
-        None
-            This method uses its configured attributes.
-
-        Returns
-        -------
-        pandas.DataFrame
-            Named-table rows.
-
-        Raises
-        ------
-        ValueError
-            If the named table is absent.
-        """
-        workbook = load_workbook(
-            self.path,
-            read_only=False,
-            data_only=True,
-            keep_vba=self.path.suffix.casefold() == ".xlsm",
-        )
-        try:
-            worksheets = (
-                [workbook[self.sheet_name]]
-                if self.sheet_name is not None
-                else workbook.worksheets
-            )
-            for worksheet in worksheets:
-                table = worksheet.tables.get(self.table_name)
-                if table is None:
-                    continue
-                min_col, min_row, max_col, max_row = range_boundaries(table.ref)
-                rows = worksheet.iter_rows(
-                    min_row=min_row,
-                    max_row=max_row,
-                    min_col=min_col,
-                    max_col=max_col,
-                    values_only=True,
-                )
-                columns = next(rows, ())
-                return pd.DataFrame(rows, columns=columns)
-        finally:
-            workbook.close()
-        location = (
-            f" in sheet {self.sheet_name!r}" if self.sheet_name is not None else ""
-        )
-        raise ValueError(f"Table {self.table_name!r} was not found{location}.")
-
-
-def _parse(value: Any) -> Any:
-    """Normalize a spreadsheet cell value.
-
-    Parameters
-    ----------
-    value : Any
-        Cell value to normalize.
-
-    Returns
-    -------
-    Any
-        An empty string for missing data, a float for numbers, a parsed
-        datetime for ISO-formattable values, or the original value otherwise.
-    """
-    if pd.isna(value):
-        return ""
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, (int, float)):
-        return float(value)
-    elif hasattr(value, "isoformat") and callable(value.isoformat):
-        return datetime.fromisoformat(value.isoformat())  # type: ignore
-    return value
-
-
-def _frame_to_records(frame: pd.DataFrame) -> list[ExcelRow]:
-    """Convert a dataframe to records with unique column keys.
-
-    Parameters
-    ----------
-    frame : pandas.DataFrame
-        Dataframe to convert.
-
-    Returns
-    -------
-    list[dict[str, Any]]
-        Normalized row records.
-    """
-    frame.columns = _unique_keys(list(frame.columns))
-    records = [
-        {key: _parse(value) for key, value in row.items()}
-        for row in frame.to_dict(orient="records")
-    ]
-    return records  # type: ignore
-
-
-def _unique_keys(columns: list[Any]) -> list[str]:
-    """Make duplicate or empty column names unique.
-
-    Parameters
-    ----------
-    columns : list[Any]
-        Source column names.
-
-    Returns
-    -------
-    list[str]
-        Unique string keys.
-    """
-    keys: list[str] = []
-    counts: dict[str, int] = {}
-    for column in columns:
-        base = str(column) or "column"
-        counts[base] = counts.get(base, 0) + 1
-        keys.append(base if counts[base] == 1 else f"{base}_{counts[base]}")
-    return keys
-
-
-def read_excel(
-    file_path: str | Path,
+def read_csv(
+    source: str | Path,
     *,
-    sheet_name: str | None = None,
-    table_name: str | None = None,
-) -> list[ExcelRow]:
-    """Load CSV or Excel rows as dictionaries with unique snake_case keys.
+    has_header: bool = True,
+    columns: Sequence[str] | None = None,
+    rename_mapping: dict[str, str] | None = None,
+    separator: str = "\t",
+    ignore_errors: bool = False,
+    try_parse_dates: bool = True,
+    to_dicts: bool = True,
+) -> list[dict[str, Any]] | dict[str, list[Any]]:
+    """Read a delimited file into row or column dictionaries.
 
     Parameters
     ----------
-    file_path : str or pathlib.Path
-        CSV or Excel file to load.
-    sheet_name : str or None, optional
-        Worksheet to load. The first worksheet is used by default.
-    table_name : str or None, optional
-        Named Excel table to load.
+    source : str or pathlib.Path
+        File to read.
+    has_header : bool, default=True
+        Use the first row as column names.
+    columns : Sequence[str] or None, optional
+        Source columns to select before renaming.
+    rename_mapping : dict[str, str] or None, optional
+        Map selected source column names to output names.
+    separator : str, default="\\t"
+        Single-byte column separator.
+    ignore_errors : bool, default=False
+        Continue when values cannot be parsed into the inferred types.
+    try_parse_dates : bool, default=True
+        Attempt to parse date and datetime columns.
+    to_dicts : bool, default=True
+        Return row dictionaries; otherwise return column lists.
 
     Returns
     -------
-    list[dict[str, Any]]
-        Row records with unique, normalized column names.
+    list[dict[str, Any]] or dict[str, list[Any]]
+        Data with Polars-inferred types and null values represented by None.
+    """
+    df = pl.read_csv(
+        source,
+        has_header=has_header,
+        columns=columns,
+        separator=separator,
+        ignore_errors=ignore_errors,
+        try_parse_dates=try_parse_dates,
+    )
+    if rename_mapping:
+        df = df.rename(rename_mapping)
+    return df.to_dicts() if to_dicts else df.to_dict(as_series=False)
+
+
+def save_csv(
+    data: dict[str, list[Any]] | list[dict[str, Any]],
+    file: str | Path,
+    *,
+    include_header: bool = True,
+    separator: str = "\t",
+) -> None:
+    """Write row or column dictionaries to a delimited file.
+
+    Parameters
+    ----------
+    data : dict[str, list[Any]] or list[dict[str, Any]]
+        Equal-length columns or row dictionaries. Missing row keys become nulls.
+    file : str or pathlib.Path
+        Destination to replace. Missing parent directories are created.
+    include_header : bool, default=True
+        Write column names as the first row.
+    separator : str, default="\\t"
+        Single-byte column separator.
 
     Raises
     ------
-    FileNotFoundError
-        If the input file does not exist.
-    ValueError
-        If the file type or requested sheet/table options are invalid.
+    polars.exceptions.ShapeError
+        If column lists have unequal lengths.
     """
-    records = _RecordLoader(Path(file_path), sheet_name, table_name).load()
-    return records
+    df = pl.DataFrame(data, infer_schema_length=None)
+    path = Path(file).expanduser()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df.write_csv(path, include_header=include_header, separator=separator)
+
+
+def read_excel(
+    source: str | Path,
+    *,
+    sheet_name: str,
+    table_name: str | None = None,
+    has_header: bool = True,
+    columns: list[str] | None = None,
+    rename_mapping: dict[str, str] | None = None,
+    drop_empty_rows: bool = False,
+    drop_empty_cols: bool = False,
+    to_dicts: bool = True,
+) -> list[dict[str, Any]] | dict[str, list[Any]]:
+    """Read an Excel worksheet or named table into dictionaries.
+
+    Parameters
+    ----------
+    source : str or pathlib.Path
+        Workbook to read using Polars' calamine engine (requires fastexcel).
+    sheet_name : str
+        Worksheet containing the data or named table.
+    table_name : str or None, optional
+        Named table to read from the worksheet.
+    has_header : bool, default=True
+        Use the first row as column names.
+    columns : list[str] or None, optional
+        Source columns to select before renaming.
+    rename_mapping : dict[str, str] or None, optional
+        Map selected source column names to output names.
+    drop_empty_rows : bool, default=False
+        Remove rows containing only null values.
+    drop_empty_cols : bool, default=False
+        Remove unnamed empty columns according to Polars' rules.
+    to_dicts : bool, default=True
+        Return row dictionaries; otherwise return column lists.
+
+    Returns
+    -------
+    list[dict[str, Any]] or dict[str, list[Any]]
+        Data with Polars-inferred types and null values represented by None.
+    """
+    df = pl.read_excel(
+        source,
+        sheet_name=sheet_name,
+        table_name=table_name,
+        has_header=has_header,
+        columns=columns,
+        drop_empty_rows=drop_empty_rows,
+        drop_empty_cols=drop_empty_cols,
+    )
+    if rename_mapping:
+        df = df.rename(rename_mapping)
+    return df.to_dicts() if to_dicts else df.to_dict(as_series=False)
+
+
+def save_excel(
+    data: dict[str, list[Any]] | list[dict[str, Any]],
+    file: str | Path,
+    *,
+    sheet_name: str,
+    table_name: str | None = None,
+    include_header: bool = True,
+) -> None:
+    """Write row or column dictionaries to a new XLSX workbook.
+
+    Parameters
+    ----------
+    data : dict[str, list[Any]] or list[dict[str, Any]]
+        Equal-length columns or row dictionaries. Missing row keys become nulls.
+    file : str or pathlib.Path
+        Destination to replace. Missing parent directories are created.
+    sheet_name : str
+        Name of the output worksheet.
+    table_name : str or None, optional
+        Name of the output table; generated by Polars when omitted.
+    include_header : bool, default=True
+        Write column names as the first row.
+
+    Raises
+    ------
+    polars.exceptions.ShapeError
+        If column lists have unequal lengths.
+    """
+    df = pl.DataFrame(data, infer_schema_length=None)
+    path = Path(file).expanduser()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df.write_excel(
+        path,
+        worksheet=sheet_name,
+        table_name=table_name,
+        include_header=include_header,
+    )
 
 
 def inspect_workbook(file: str | Path):

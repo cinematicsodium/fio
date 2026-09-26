@@ -12,14 +12,14 @@ metadata; run Python from its parent directory, or put that parent on
 
 ```sh
 cd /path/to/Python  # Contains fio/
-python3 -m pip install Faker icecream rich 'pydantic>=2' typing_extensions PyYAML pandas openpyxl
+python3 -m pip install Faker icecream rich 'pydantic>=2' typing_extensions PyYAML polars fastexcel openpyxl xlsxwriter tabulate
 ```
 
-The dependencies above are imported by `import fio`. Install `xlrd` to read
-legacy `.xls` workbooks, and `PyMuPDF` to read PDF form fields:
+Polars uses `fastexcel` to read Excel workbooks and `xlsxwriter` to write them.
+Install `PyMuPDF` to read PDF form fields:
 
 ```sh
-python3 -m pip install xlrd PyMuPDF
+python3 -m pip install PyMuPDF
 ```
 
 Importing `fio` creates a `files/` directory in the current working directory.
@@ -58,42 +58,60 @@ leaves the destination untouched.
 `load_yaml` to decode structured data. Text I/O uses UTF-8 and ignores encoding
 errors. `write_text` serializes non-string inputs as JSON.
 
-`read_csv(file, *, sep="\\t")` returns header-keyed row dictionaries with string
-values. `write_csv(data, file=CSV_FILE, *, sep="\\t")` accepts row dictionaries
-or header-keyed lists; column lists must be the same length. Set `sep` to
-`","` or `";"` for comma- or semicolon-delimited files.
-
 `json_str`, `yaml_str`, and `normalize` convert values such as paths, enums,
 collections, and dates into serializable forms. Path formatting can shorten
 paths relative to the working directory or its parent. Use `jprint`, `yprint`,
 `pp`, or `pprint` for console output.
 
-## Import spreadsheets and PDF forms
+## Read and write CSV and Excel files
 
-`read_excel(file_path, *, sheet_name=None, table_name=None)` returns a list of
-row dictionaries. It accepts `.csv`, `.xls`, `.xlsx`, and `.xlsm` files.
+Import `read_csv`, `save_csv`, `read_excel`, and `save_excel` from `fio.excel`.
+The old `fio.read_csv`, `fio.write_csv`, and `fio.files` CSV helpers are removed.
+`fio.read_excel` remains available.
 
 ```python
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from fio import read_excel
+from fio.excel import read_csv, read_excel, save_csv, save_excel
 
 with TemporaryDirectory() as directory:
-    source = Path(directory) / "items.csv"
-    source.write_text("Item Name,Quantity\nNotebook,2\n", encoding="utf-8")
-    assert read_excel(source) == [{"Item Name": "Notebook", "Quantity": 2.0}]
+    root = Path(directory)
+    rows = [{"Item Name": "Notebook", "Quantity": 2}]
+    save_csv(rows, root / "items.csv")
+    assert read_csv(root / "items.csv") == rows
+
+    save_excel(rows, root / "items.xlsx", sheet_name="Items", table_name="Stock")
+    assert read_excel(root / "items.xlsx", sheet_name="Items", table_name="Stock") == rows
 ```
 
-For workbooks, the first worksheet is the default. Supply `sheet_name` to select
-a worksheet or `table_name` to read a named table in `.xlsx`/`.xlsm`; without a
-sheet name, table lookup searches the workbook. CSV files reject both options,
-and `.xls` files reject named tables.
+Both readers return row dictionaries by default. Set `to_dicts=False` for
+`dict[str, list[Any]]`. Polars infers value types and retains missing values as
+`None`; numbers are no longer forced to floats or missing cells to empty strings.
+Column names retain their spelling unless changed by `rename_mapping`.
+Use `columns` to select source names before renaming and `has_header=False` for
+headerless data. Numeric-looking identifiers may lose leading zeros.
 
-Column names retain their spelling and capitalization. Missing cells become
-empty strings, numbers become floats, and date-like cell values become Python
-datetimes. Pandas infers CSV types, so numeric-looking identifiers may lose
-leading zeros.
+`read_csv(source, *, separator="\\t", ...)` defaults to tabs and date parsing.
+Set `separator=","` for ordinary comma-separated files, `try_parse_dates=False`
+to retain date strings, or `ignore_errors=True` to tolerate type parsing errors.
+
+`read_excel(source, *, sheet_name, table_name=None, ...)` requires a worksheet
+name and accepts Excel workbooks, including `.xls`, `.xlsx`, and `.xlsm`.
+An optional named table must belong to that worksheet. Empty rows and columns
+are retained by default. Use `drop_empty_rows=True` to remove null rows or
+`drop_empty_cols=True` to remove unnamed empty columns (Polars retains named
+columns even when all values are null). Read CSV files with `read_csv`.
+
+`save_csv(data, file, *, include_header=True, separator="\\t")` and
+`save_excel(data, file, *, sheet_name, table_name=None, include_header=True)`
+accept either row dictionaries or equal-length column lists. Missing row keys
+become nulls. Both return `None`, create missing parent directories, and replace
+the destination. Unequal column lengths raise `polars.exceptions.ShapeError`
+before the destination is opened. `save_excel` creates a new `.xlsx` workbook;
+it does not append to or preserve sheets in an existing workbook.
+
+## Read PDF forms
 
 `read_pdf(file)` reads PDF **form fields**, returning a dictionary with
 snake_case field names. It translates `yes`/`on` and `no`/`off` values into

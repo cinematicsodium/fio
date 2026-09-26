@@ -20,3 +20,7 @@ def test_public_exports() -> None:
 
     assert all(hasattr(fio, name) for name in fio.__all__)
     assert fio.read_excel.__module__ == "fio.excel"
+    assert not any(hasattr(fio, name) for name in ("read_csv", "save_csv", "write_csv"))
+    assert not any(
+        hasattr(fio.files, name) for name in ("read_csv", "save_csv", "write_csv")
+    )

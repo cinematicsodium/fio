@@ -1,12 +1,11 @@
 """Serialize, print, read, write, and transfer files."""
 
-import csv
 import json
 import shutil
 import warnings
 from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 import yaml
 from rich.console import Console
@@ -25,8 +24,6 @@ TXT_FILE = fiopath.txt_file
 JSON_FILE = fiopath.json_file
 YAML_FILE = fiopath.yaml_file
 CSV_FILE = fiopath.csv_file
-
-Seperator = Literal[",", "\t", ";"]
 
 
 class TransferResults(BaseModel):
@@ -214,67 +211,6 @@ def read_text(file: PathLike = TXT_FILE) -> str:
     return (
         Path(file).expanduser().resolve().read_text(encoding="utf-8", errors="ignore")
     )
-
-
-def read_csv(file: PathLike = CSV_FILE, *, sep: Seperator = "\t") -> list[dict]:
-    """Read a CSV file into row dictionaries.
-
-    Parameters
-    ----------
-    file : str or pathlib.Path, optional
-        CSV file to read.
-    sep : {",", "\\t", ";"}, default="\\t"
-        Column separator.
-
-    Returns
-    -------
-    list[dict[str, str]]
-        Rows keyed by the header values.
-    """
-    with (
-        Path(file)
-        .expanduser()
-        .resolve()
-        .open(encoding="utf-8", errors="ignore", newline="") as csv_file
-    ):
-        return list(csv.DictReader(csv_file, delimiter=sep))
-
-
-def write_csv(
-    data: list[dict] | dict[str, list],
-    file: PathLike = CSV_FILE,
-    *,
-    sep: Seperator = "\t",
-) -> None:
-    """Write row- or column-oriented data to a CSV file.
-
-    Parameters
-    ----------
-    data : list[dict] or dict[str, list]
-        Row dictionaries or header-keyed columns. Column lists must be the
-        same length.
-    file : str or pathlib.Path, optional
-        CSV destination.
-    sep : {",", "\\t", ";"}, default="\\t"
-        Column separator.
-
-    Raises
-    ------
-    ValueError
-        If column lists have unequal lengths.
-    """
-    rows = (
-        [dict(zip(data, row)) for row in zip(*data.values(), strict=True)]
-        if isinstance(data, dict)
-        else data
-    )
-    fieldnames = list(dict.fromkeys(key for row in rows for key in row))
-    path = Path(file)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="") as csv_file:
-        writer = csv.DictWriter(csv_file, fieldnames=fieldnames, delimiter=sep)
-        writer.writeheader()
-        writer.writerows(rows)
 
 
 def write_text(data: Any, file: PathLike = TXT_FILE) -> str:
