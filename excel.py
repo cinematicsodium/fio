@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from contextlib import closing
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Any
 from warnings import filterwarnings
 
 import polars as pl
@@ -34,16 +34,6 @@ class Worksheet(BaseModel):
 class Workbook(BaseModel):
     file_path: Path
     worksheets: list[Worksheet] = Field(default_factory=list)
-
-
-class TableDict(TypedDict):
-    table_name: str
-    column_names: list[str]
-
-
-class WorksheetDict(TypedDict):
-    sheet_name: str
-    tables: list[TableDict]
 
 
 def read_csv(

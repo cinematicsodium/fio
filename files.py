@@ -26,6 +26,14 @@ YAML_FILE = fiopath.yaml_file
 CSV_FILE = fiopath.csv_file
 
 
+class FallbackDumper(yaml.SafeDumper):
+    def represent_undefined(self, data):
+        return self.represent_scalar(
+            "tag:yaml.org,2002:str",
+            str(data),
+        )
+
+
 class TransferResults(BaseModel):
     """Counts produced by a file-transfer operation.
 
@@ -47,44 +55,62 @@ class TransferResults(BaseModel):
     errors: int = 0
 
 
-def json_str(obj: Any, sort_keys: bool = False) -> str:
+def json_str(data: Any, sort_keys: bool = False, normalize_data: bool = True) -> str:
     """Serialize an object as formatted JSON.
 
     Parameters
     ----------
-    obj : Any
-        Object to serialize.
+    data : Any
+        Data to serialize.
     sort_keys : bool, default=False
         Whether to sort mapping keys.
+    normalize_data : bool, default=True
+        Whether to normalize the data before serialization.
 
     Returns
     -------
     str
         Formatted JSON text.
     """
-    normalized = normalize(obj, sort_keys=sort_keys)
+    if normalize_data:
+        normalized = normalize(data, sort_keys=sort_keys)
+    else:
+        normalized = data
     return json.dumps(
         normalized, ensure_ascii=False, indent=4, default=str, sort_keys=sort_keys
     )
 
 
-def yaml_str(obj: Any, sort_keys: bool = False) -> str:
+def yaml_str(data: Any, sort_keys: bool = False, normalize_data: bool = True) -> str:
     """Serialize an object as formatted YAML.
 
     Parameters
     ----------
-    obj : Any
-        Object to serialize.
+    data : Any
+        Data to serialize.
     sort_keys : bool, default=False
         Whether to sort mapping keys.
+    normalize_data : bool, default=True
+        Whether to normalize the data before serialization.
 
     Returns
     -------
     str
         Formatted YAML text.
     """
-    normalized = normalize(obj, sort_keys=sort_keys)
-    return yaml.safe_dump(normalized, indent=4, allow_unicode=True, sort_keys=sort_keys)
+    if normalize_data:
+        normalized = normalize(data, sort_keys=sort_keys)
+    else:
+        normalized = data
+
+    text = yaml.dump(
+        normalized,
+        indent=4,
+        allow_unicode=True,
+        sort_keys=sort_keys,
+        Dumper=FallbackDumper,
+    )
+    return text
 
 
 def _fmt_str(obj: Any, func: Callable[[Any], str]) -> str:
@@ -340,7 +366,7 @@ def save_json(
     data: Any,
     file: PathLike = JSON_FILE,
     sort_keys: bool = False,
-    normalized: bool = False,
+    normalize_data: bool = True,
 ) -> str:
     """Serialize data to a JSON file.
 
@@ -352,18 +378,15 @@ def save_json(
         Destination JSON file.
     sort_keys : bool, default=False
         Whether to sort mapping keys.
+    normalize_data : bool, default=True
+        Whether to normalize the data before serialization.
 
     Returns
     -------
     str
         JSON text written to the file.
     """
-    if normalized:
-        text = json.dumps(
-            data, ensure_ascii=False, indent=4, default=str, sort_keys=sort_keys
-        )
-    else:
-        text = json_str(data, sort_keys=sort_keys)
+    text = json_str(data, sort_keys=sort_keys, normalize_data=normalize_data)
     return write_text(text, file)
 
 
@@ -385,7 +408,12 @@ def load_yaml(file: PathLike = YAML_FILE) -> dict | list | None:
     return data
 
 
-def save_yaml(data: Any, file: PathLike = YAML_FILE, sort_keys: bool = False) -> str:
+def save_yaml(
+    data: Any,
+    file: PathLike = YAML_FILE,
+    sort_keys: bool = False,
+    normalize_data: bool = True,
+) -> str:
     """Serialize data to a YAML file.
 
     Parameters
@@ -396,13 +424,14 @@ def save_yaml(data: Any, file: PathLike = YAML_FILE, sort_keys: bool = False) ->
         Destination YAML file.
     sort_keys : bool, default=False
         Whether to sort mapping keys.
-
+    normalize_data : bool, default=True
+        Whether to normalize the data before serialization.
     Returns
     -------
     str
         YAML text written to the file.
     """
-    text = yaml_str(data, sort_keys=sort_keys)
+    text = yaml_str(data, sort_keys=sort_keys, normalize_data=normalize_data)
     return write_text(text, file)
 
 
