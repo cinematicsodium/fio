@@ -82,7 +82,9 @@ with TemporaryDirectory() as directory:
     assert read_csv(root / "items.csv") == rows
 
     save_excel(rows, root / "items.xlsx", sheet_name="Items", table_name="Stock")
-    assert read_excel(root / "items.xlsx", sheet_name="Items", table_name="Stock") == rows
+    assert (
+        read_excel(root / "items.xlsx", sheet_name="Items", table_name="Stock") == rows
+    )
 ```
 
 Both readers return row dictionaries by default. Set `to_dicts=False` for

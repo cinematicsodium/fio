@@ -57,19 +57,17 @@ class BaseModel(_BaseModel):
         """
         from .files import json_str
 
-        return json_str(self.as_dict())
+        return json_str(self.as_dict(), normalize_data=False)
 
     def as_dict(self) -> dict[str, Any]:
-        """Return normalized model fields as a dictionary.
+        """Return model fields as a dictionary.
 
         Returns
         -------
         dict[str, Any]
-            Normalized field mapping.
+            Field mapping.
         """
-        from .text import normalize
-
-        return normalize(self.model_dump())
+        return self.model_dump()
 
     def keys(self) -> list[str]:
         """Return model field names.
