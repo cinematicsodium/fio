@@ -69,7 +69,7 @@ class BaseModel(_BaseModel):
         """
         from .text import normalize
 
-        return normalize(self.__dict__)
+        return normalize(self.model_dump())
 
     def keys(self) -> list[str]:
         """Return model field names.
@@ -90,3 +90,6 @@ class BaseModel(_BaseModel):
             Model field values.
         """
         return list(self.as_dict().values())
+
+    def __hash__(self):
+        return hash(id(self))

@@ -1,5 +1,6 @@
 """Load CSV and Excel data into normalized records."""
 
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -7,13 +8,37 @@ from typing import Any, TypeAlias, TypedDict
 from warnings import filterwarnings
 
 import pandas as pd
+import polars as pl
 from openpyxl import load_workbook
 from openpyxl.utils.cell import range_boundaries
+from pydantic import Field
+
+from fio import BaseModel
 
 filterwarnings("ignore", category=UserWarning, module="openpyxl")
 
 ExcelRow: TypeAlias = dict[str, Any]
 _SUPPORTED = (".csv", ".xls", ".xlsm", ".xlsx")
+
+
+class Column(BaseModel):
+    column_name: str
+    sample_data: list[Any] = Field(default_factory=list)
+
+
+class Table(BaseModel):
+    table_name: str
+    columns: list[Column] = Field(default_factory=list)
+
+
+class Worksheet(BaseModel):
+    sheet_name: str
+    tables: list[Table] = Field(default_factory=list)
+
+
+class Workbook(BaseModel):
+    file_path: Path
+    worksheets: list[Worksheet] = Field(default_factory=list)
 
 
 class TableDict(TypedDict):
@@ -267,17 +292,51 @@ def read_excel(
 
 
 def inspect_workbook(file: str | Path):
-    workbook = load_workbook(file, read_only=False, data_only=False)
-    return [
-        WorksheetDict(
-            sheet_name=sheet.title,
-            tables=[
-                TableDict(
-                    table_name=tbl.name,
-                    column_names=tbl.column_names,
-                )
-                for tbl in sheet.tables.values()
-            ],
+    _load_wb = lambda: load_workbook(file, read_only=False, data_only=False)
+    worksheets: list[Worksheet] = []
+    with closing(_load_wb()) as src_workbook:
+        worksheets.extend(
+            Worksheet(
+                sheet_name=sheet.title,
+                tables=[Table(table_name=table_name) for table_name in sheet.tables],
+            )
+            for sheet in src_workbook.worksheets
         )
-        for sheet in workbook.worksheets
-    ]
+
+    for sheet in worksheets:
+        for table in sheet.tables[:]:
+            columns = _extract_columns(file, sheet.sheet_name, table.table_name)
+            if not columns:
+                sheet.tables.remove(table)
+                continue
+            table.columns.extend(columns)
+
+
+def _extract_columns(
+    file: str | Path, sheet_name: str | None = None, table_name: str | None = None
+):
+    from .text import normalize
+
+    columns: list[Column] = []
+    try:
+        df = pl.read_excel(
+            source=file,
+            sheet_name=sheet_name,
+            table_name=table_name,
+        )
+        if not df.columns:
+            return columns
+
+        col_data = df.to_dict(as_series=False)
+        for col_name, col_values in col_data.items():
+            column = Column(
+                column_name=col_name,
+                sample_data=[
+                    (val if isinstance(val, str) else normalize(str(val)))
+                    for val in col_values[:5]
+                ],
+            )
+            columns.append(column)
+    except Exception:
+        pass
+    return columns
