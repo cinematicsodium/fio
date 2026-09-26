@@ -8,7 +8,7 @@ from warnings import filterwarnings
 
 import polars as pl
 from openpyxl import load_workbook
-from openpyxl.utils.cell import range_boundaries
+from openpyxl.worksheet.cell_range import CellRange
 from pydantic import Field
 
 from .models import BaseModel
@@ -248,7 +248,7 @@ def inspect_workbook(file: str | Path) -> Workbook:
         for sheet in source.worksheets:
             worksheet = Worksheet(sheet_name=sheet.title)
             for table in sheet.tables.values():
-                min_col, min_row, max_col, max_row = range_boundaries(table.ref)
+                min_col, min_row, max_col, max_row = CellRange(table.ref).bounds
                 min_row += table.headerRowCount or 0
                 max_row -= table.totalsRowCount or 0
                 rows = (
