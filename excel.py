@@ -140,8 +140,7 @@ def read_excel(
     rename_mapping: dict[str, str] | None = None,
     drop_empty_rows: bool = False,
     drop_empty_cols: bool = False,
-    return_type: Return = "dict",
-) -> pl.DataFrame | dict[str, list[Any]] | list[dict[str, Any]]:
+) -> pl.DataFrame:
     """Read an Excel worksheet or named table into dictionaries.
 
     Parameters
@@ -162,12 +161,11 @@ def read_excel(
         Remove rows containing only null values.
     drop_empty_cols : bool, default=False
         Remove unnamed empty columns according to Polars' rules.
-    return_type: str, default="list"
-        ...
+
     Returns
     -------
-    ...
-
+    DataFrame
+        Raw DataFrame loaded from the Excel file.
     """
     df = pl.read_excel(
         source,
@@ -180,11 +178,7 @@ def read_excel(
     )
     if rename_mapping:
         df = df.rename(rename_mapping)
-    resolver = DF_TYPES.get(return_type)
-    if resolver is None:
-        raise ValueError()
-
-    return resolver(df)
+    return df
 
 
 def save_excel(
