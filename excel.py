@@ -1,9 +1,9 @@
 """Read, write, and inspect CSV and Excel data."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from contextlib import closing
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from warnings import filterwarnings
 
 import polars as pl
@@ -117,18 +117,31 @@ def save_csv(
     df.write_csv(path, include_header=include_header, separator=separator)
 
 
+Return = Literal["df", "dict", "list"]
+DF_TYPES: dict[
+    str,
+    Callable[
+        [pl.DataFrame], pl.DataFrame | dict[str, list[Any]] | list[dict[str, Any]]
+    ],
+] = {
+    "df": lambda x: pl.DataFrame(x),
+    "dict": lambda x: pl.DataFrame(x).to_dict(as_series=False),
+    "list": lambda x: pl.DataFrame(x).to_dicts(),
+}
+
+
 def read_excel(
     source: str | Path,
     *,
-    sheet_name: str,
+    sheet_name: str | None = None,
     table_name: str | None = None,
     has_header: bool = True,
     columns: list[str] | None = None,
     rename_mapping: dict[str, str] | None = None,
     drop_empty_rows: bool = False,
     drop_empty_cols: bool = False,
-    to_dicts: bool = True,
-) -> list[dict[str, Any]] | dict[str, list[Any]]:
+    return_type: Return = "dict",
+) -> pl.DataFrame | dict[str, list[Any]] | list[dict[str, Any]]:
     """Read an Excel worksheet or named table into dictionaries.
 
     Parameters
@@ -149,13 +162,12 @@ def read_excel(
         Remove rows containing only null values.
     drop_empty_cols : bool, default=False
         Remove unnamed empty columns according to Polars' rules.
-    to_dicts : bool, default=True
-        Return row dictionaries; otherwise return column lists.
-
+    return_type: str, default="list"
+        ...
     Returns
     -------
-    list[dict[str, Any]] or dict[str, list[Any]]
-        Data with Polars-inferred types and null values represented by None.
+    ...
+
     """
     df = pl.read_excel(
         source,
@@ -168,7 +180,11 @@ def read_excel(
     )
     if rename_mapping:
         df = df.rename(rename_mapping)
-    return df.to_dicts() if to_dicts else df.to_dict(as_series=False)
+    resolver = DF_TYPES.get(return_type)
+    if resolver is None:
+        raise ValueError()
+
+    return resolver(df)
 
 
 def save_excel(
