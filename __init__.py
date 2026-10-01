@@ -1,5 +1,7 @@
 """Convenience exports for file, text, date, and number utilities."""
 
+from pathlib import Path
+
 from faker import Faker
 from icecream import ic
 from rich import inspect, print
@@ -85,6 +87,7 @@ __all__ = [
     "move_files",
     "normalize",
     "now",
+    "Path",
     "play_notification",
     "pp",
     "pprint",
