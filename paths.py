@@ -325,26 +325,25 @@ def format_path(value: PathLike) -> str:
 
 
 def unique_path(value: PathLike) -> Path:
-    """Return an unused version of a file path.
-
-    Parameters
-    ----------
-    value : str or pathlib.Path
-        Requested file path.
-
-    Returns
-    -------
-    pathlib.Path
-        Original path when unused, otherwise a numbered sibling path.
-    """
+    """Return an unused version of a file or folder path."""
     path = Path(value)
+
     if not path.exists():
         return path
+
     parent = path.parent
-    stem = path.stem
-    suffix = path.suffix
+
+    if path.is_dir():
+        stem = path.name
+        suffix = ""
+    else:
+        stem = path.stem
+        suffix = path.suffix
+
     counter = 1
+
     while path.exists():
-        path = parent / (f"{stem} [{counter:03d}]" + suffix)
+        path = parent / f"{stem} [{counter:03d}]{suffix}"
         counter += 1
+
     return path
