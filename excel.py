@@ -1,9 +1,10 @@
 """Read, write, and inspect CSV and Excel data."""
 
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from contextlib import closing
+from io import BytesIO
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 from warnings import filterwarnings
 
 import polars as pl
@@ -18,7 +19,7 @@ filterwarnings("ignore", category=UserWarning, module="openpyxl")
 
 class Column(BaseModel):
     column_name: str
-    sample_data: list[Any] = Field(default_factory=list)
+    data: list[Any] = Field(default_factory=list)
 
 
 class Table(BaseModel):
@@ -117,35 +118,23 @@ def save_csv(
     df.write_csv(path, include_header=include_header, separator=separator)
 
 
-Return = Literal["df", "dict", "list"]
-DF_TYPES: dict[
-    str,
-    Callable[
-        [pl.DataFrame], pl.DataFrame | dict[str, list[Any]] | list[dict[str, Any]]
-    ],
-] = {
-    "df": lambda x: pl.DataFrame(x),
-    "dict": lambda x: pl.DataFrame(x).to_dict(as_series=False),
-    "list": lambda x: pl.DataFrame(x).to_dicts(),
-}
-
-
 def read_excel(
-    source: str | Path,
+    source: str | Path | BytesIO,
     *,
     sheet_name: str | None = None,
     table_name: str | None = None,
     has_header: bool = True,
     columns: list[str] | None = None,
     rename_mapping: dict[str, str] | None = None,
-    drop_empty_rows: bool = False,
-    drop_empty_cols: bool = False,
+    drop_empty_rows: bool = True,
+    drop_empty_cols: bool = True,
+    nulls_last: bool = True,
 ) -> pl.DataFrame:
     """Read an Excel worksheet or named table into dictionaries.
 
     Parameters
     ----------
-    source : str or pathlib.Path
+    source : str or pathlib.Path or io.BytesIO
         Workbook to read using Polars' calamine engine (requires fastexcel).
     sheet_name : str
         Worksheet containing the data or named table.
@@ -157,10 +146,12 @@ def read_excel(
         Source columns to select before renaming.
     rename_mapping : dict[str, str] or None, optional
         Map selected source column names to output names.
-    drop_empty_rows : bool, default=False
+    drop_empty_rows : bool, default=True
         Remove rows containing only null values.
-    drop_empty_cols : bool, default=False
+    drop_empty_cols : bool, default=True
         Remove unnamed empty columns according to Polars' rules.
+    nulls_last : bool, default=True
+        Sort null values to the end of each column when returning a DataFrame.
 
     Returns
     -------
@@ -178,7 +169,7 @@ def read_excel(
     )
     if rename_mapping:
         df = df.rename(rename_mapping)
-    return df
+    return df.sort(by=df.columns, nulls_last=nulls_last)
 
 
 def save_excel(
@@ -220,13 +211,24 @@ def save_excel(
     )
 
 
-def inspect_workbook(file: str | Path) -> Workbook:
+def inspect_workbook(
+    file: str | Path,
+    stream: BytesIO | None = None,
+    drop_empty_tables: bool = False,
+    drop_empty_worksheets: bool = False,
+) -> Workbook:
     """Describe worksheets, named tables, and their first five data rows.
 
     Parameters
     ----------
     file : str or pathlib.Path
         XLSX or XLSM workbook to inspect.
+    stream : io.BytesIO or None, optional
+        Stream containing the workbook data; used instead of file if provided.
+    drop_empty_tables : bool, default=False
+        Omit tables that have no columns.
+    drop_empty_worksheets : bool, default=False
+        Omit worksheets that have no tables.
 
     Returns
     -------
@@ -242,10 +244,11 @@ def inspect_workbook(file: str | Path) -> Workbook:
     Formula samples use cached results; formulas are not calculated. File and
     workbook-reading errors propagate to the caller.
     """
-    path = Path(file).expanduser()
+    path = Path(file).resolve()
+    source = stream if stream is not None else path
     result = Workbook(file_path=path)
-    with closing(load_workbook(path, read_only=False, data_only=True)) as source:
-        for sheet in source.worksheets:
+    with closing(load_workbook(source, read_only=False, data_only=True)) as src:
+        for sheet in src.worksheets:
             worksheet = Worksheet(sheet_name=sheet.title)
             for table in sheet.tables.values():
                 min_col, min_row, max_col, max_row = CellRange(table.ref).bounds
@@ -264,17 +267,22 @@ def inspect_workbook(file: str | Path) -> Workbook:
                     if min_row <= max_row
                     else []
                 )
+                columns = [
+                    Column(
+                        column_name=column.name,
+                        data=[row[index] for row in rows],
+                    )
+                    for index, column in enumerate(table.tableColumns)
+                ]
+                if drop_empty_tables and not columns:
+                    continue
                 worksheet.tables.append(
                     Table(
                         table_name=table.name,
-                        columns=[
-                            Column(
-                                column_name=column.name,
-                                sample_data=[row[index] for row in rows],
-                            )
-                            for index, column in enumerate(table.tableColumns)
-                        ],
+                        columns=columns,
                     )
                 )
+            if drop_empty_worksheets and not worksheet.tables:
+                continue
             result.worksheets.append(worksheet)
     return result

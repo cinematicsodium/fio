@@ -227,13 +227,13 @@ def test_inspect_workbook(tmp_path: Path) -> None:
         "enabled",
         "day",
     ]
-    assert stock.columns[0].sample_data == [f"item {i}" for i in range(5)]
-    assert stock.columns[1].sample_data == [0, None, 2, 3, 4]
-    assert stock.columns[2].sample_data == [True] * 5
-    assert stock.columns[3].sample_data == [datetime(2026, 9, 25)] * 5
-    assert totals.columns[0].sample_data == [2]
+    assert stock.columns[0].data == [f"item {i}" for i in range(5)]
+    assert stock.columns[1].data == [0, None, 2, 3, 4]
+    assert stock.columns[2].data == [True] * 5
+    assert stock.columns[3].data == [datetime(2026, 9, 25)] * 5
+    assert totals.columns[0].data == [2]
     assert empty.columns[0].column_name == "empty"
-    assert empty.columns[0].sample_data == []
+    assert empty.columns[0].data == []
     assert result.worksheets[1].tables == []
     with pytest.raises(FileNotFoundError):
         inspect_workbook(tmp_path / "missing.xlsx")
