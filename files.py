@@ -72,10 +72,7 @@ def json_str(data: Any, sort_keys: bool = False, normalize_data: bool = True) ->
     str
         Formatted JSON text.
     """
-    if normalize_data:
-        normalized = normalize(data, sort_keys=sort_keys)
-    else:
-        normalized = data
+    normalized = normalize(data, sort_keys=sort_keys) if normalize_data else data
     return json.dumps(
         normalized, ensure_ascii=False, indent=4, default=str, sort_keys=sort_keys
     )
@@ -98,10 +95,7 @@ def yaml_str(data: Any, sort_keys: bool = False, normalize_data: bool = True) ->
     str
         Formatted YAML text.
     """
-    if normalize_data:
-        normalized = normalize(data, sort_keys=sort_keys)
-    else:
-        normalized = data
+    normalized = normalize(data, sort_keys=sort_keys) if normalize_data else data
 
     text = yaml.dump(
         normalized,
@@ -135,6 +129,25 @@ def _fmt_str(obj: Any, func: Callable[[Any], str]) -> str:
     except (TypeError, ValueError):
         return str(obj)
 
+def hyperlink(url: str, label: str | None = None) -> str:
+    """
+    Return an OSC 8 terminal hyperlink.
+
+    Parameters
+    ----------
+    url : str
+        URL for the hyperlink.
+    text : str | None, optional
+        Text to show for the hyperlink. If not specified, use `url`.
+
+    Returns
+    -------
+    str
+        Terminal text that contains the OSC 8 hyperlink.
+    """
+
+    label = label or url
+    return f"\x1b]8;;{url}\x1b\\{label}\x1b]8;;\x1b\\"
 
 def pprint(*objs: Any) -> None:
     """Pretty-print one or more objects.
