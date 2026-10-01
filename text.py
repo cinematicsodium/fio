@@ -34,7 +34,7 @@ def normalize(obj: Any, sort_keys: bool = False) -> Any:
         Normalized scalar, mapping, sequence, or string representation.
     """
     if isinstance(obj, Enum):
-        return normalize(obj.value)
+        return obj.value
     if isinstance(obj, Path):
         return format_path(obj)
     if isinstance(obj, SCALAR):

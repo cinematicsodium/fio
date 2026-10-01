@@ -292,10 +292,6 @@ def _normalize_path(value: PathLike) -> str | None:
         return None
 
     path = Path(value)
-    resolved = path.resolve()
-    path = resolved if resolved.exists() else path
-    if not path.exists():
-        return None
 
     for variant in fiopath.cwd_variants:
         if path.is_relative_to(variant):
