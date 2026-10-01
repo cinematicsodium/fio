@@ -1,5 +1,6 @@
 """Convenience exports for file, text, date, and number utilities."""
 
+from datetime import datetime
 from pathlib import Path
 
 from faker import Faker
@@ -18,6 +19,7 @@ from .files import (
     JSON_FILE,
     TXT_FILE,
     YAML_FILE,
+    hyperlink,
     jprint,
     json_str,
     load,
@@ -63,6 +65,7 @@ __all__ = [
     "Faker",
     "Progress",
     "Status",
+    "datetime",
     "extract_alnums",
     "extract_alphas",
     "extract_digits",
@@ -78,6 +81,7 @@ __all__ = [
     "inspect",
     "inspect_workbook",
     "is_path",
+    "hyperlink",
     "jprint",
     "json_str",
     "load",
