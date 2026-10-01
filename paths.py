@@ -340,7 +340,7 @@ def unique_path(value: PathLike) -> Path:
         stem = path.stem
         suffix = path.suffix
 
-    counter = 1
+    counter = 2
 
     while path.exists():
         path = parent / f"{stem} [{counter:03d}]{suffix}"
