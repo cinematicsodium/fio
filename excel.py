@@ -18,22 +18,22 @@ filterwarnings("ignore", category=UserWarning, module="openpyxl")
 
 
 class Column(BaseModel):
-    column_name: str
+    name: str
     data: list[Any] = Field(default_factory=list)
 
 
 class Table(BaseModel):
-    table_name: str
+    name: str
     columns: list[Column] = Field(default_factory=list)
 
 
 class Worksheet(BaseModel):
-    sheet_name: str
+    name: str
     tables: list[Table] = Field(default_factory=list)
 
 
 class Workbook(BaseModel):
-    file_path: Path
+    path: Path
     worksheets: list[Worksheet] = Field(default_factory=list)
 
 
@@ -246,10 +246,10 @@ def inspect_workbook(
     """
     path = Path(file).resolve()
     source = stream if stream is not None else path
-    result = Workbook(file_path=path)
+    result = Workbook(path=path)
     with closing(load_workbook(source, read_only=False, data_only=True)) as src:
         for sheet in src.worksheets:
-            worksheet = Worksheet(sheet_name=sheet.title)
+            worksheet = Worksheet(name=sheet.title)
             for table in sheet.tables.values():
                 min_col, min_row, max_col, max_row = CellRange(table.ref).bounds
                 min_row += table.headerRowCount or 0
@@ -269,7 +269,7 @@ def inspect_workbook(
                 )
                 columns = [
                     Column(
-                        column_name=column.name,
+                        name=column.name,
                         data=[row[index] for row in rows],
                     )
                     for index, column in enumerate(table.tableColumns)
@@ -278,7 +278,7 @@ def inspect_workbook(
                     continue
                 worksheet.tables.append(
                     Table(
-                        table_name=table.name,
+                        name=table.name,
                         columns=columns,
                     )
                 )
