@@ -3,7 +3,7 @@ from typing import Hashable, TypeVar
 T = TypeVar("T", bound=Hashable)
 
 
-def get_set_operation_data(
+def analyze_sets(
     set_a: set[T],
     set_b: set[T],
 ) -> dict[str, object]:
