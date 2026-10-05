@@ -12,6 +12,7 @@ from rich.status import Status
 from tabulate import tabulate
 
 from . import regex, types
+from .analysis import analyze_sets
 from .dates import find_datetime, now, to_datetime
 from .excel import inspect_workbook, read_excel
 from .files import (
@@ -66,6 +67,7 @@ __all__ = [
     "Progress",
     "Status",
     "datetime",
+    "analyze_sets",
     "extract_alnums",
     "extract_alphas",
     "extract_digits",
