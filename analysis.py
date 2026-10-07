@@ -1,5 +1,6 @@
+import re
 from collections.abc import Hashable
-from typing import TypeVar
+from typing import Any, TypeVar
 
 T = TypeVar("T", bound=Hashable)
 
@@ -37,5 +38,59 @@ def analyze_sets(
             "set_b_is_superset": set_b.issuperset(set_a),
             "set_a_is_proper_superset": set_a > set_b,
             "set_b_is_proper_superset": set_b > set_a,
+        },
+    }
+
+
+def analyze_regex(pattern: str, text: str) -> dict[str, Any]:
+    """Return pattern metadata and results of common regex operations."""
+
+    def match_data(match: re.Match[str] | None) -> dict[str, Any] | None:
+        if match is None:
+            return None
+
+        return {
+            "text": match.group(),
+            "span": match.span(),
+            "start": match.start(),
+            "end": match.end(),
+            "groups": match.groups(),
+            "groupdict": match.groupdict(),
+            "lastindex": match.lastindex,
+            "lastgroup": match.lastgroup,
+        }
+
+    regex = re.compile(pattern)
+    matches = list(regex.finditer(text))
+    findall = regex.findall(text)
+    split = regex.split(text)
+
+    return {
+        "pattern": {
+            "source": regex.pattern,
+            "flags": regex.flags,
+            "groups": regex.groups,
+            "groupindex": regex.groupindex,
+        },
+        "text": {
+            "value": text,
+            "length": len(text),
+        },
+        "operations": {
+            "search": match_data(regex.search(text)),
+            "match": match_data(regex.match(text)),
+            "fullmatch": match_data(regex.fullmatch(text)),
+            "finditer": {
+                "count": len(matches),
+                "matches": [match_data(match) for match in matches],
+            },
+            "findall": {
+                "count": len(findall),
+                "matches": findall,
+            },
+            "split": {
+                "count": len(split),
+                "parts": split,
+            },
         },
     }
