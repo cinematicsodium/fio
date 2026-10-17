@@ -10,7 +10,27 @@ def analyze_sets(
     set_b: set[T],
     sort_items: bool = True,
 ) -> dict[str, object]:
-    """Return set data, set operation results, and set relationships."""
+    """Return set data, set operation results, and set relationships.
+
+    Parameters
+    ----------
+    set_a : set[T]
+        First set of hashable items.
+    set_b : set[T]
+        Second set of hashable items.
+    sort_items : bool, default=True
+        Return items as lists sorted by their string representations. If
+        False, return sets; the input sets are returned without copying.
+
+    Returns
+    -------
+    dict[str, object]
+        Entries ``set_a``, ``set_b``, ``shared`` (intersection), ``combined``
+        (union), ``only_in_set_a``, ``only_in_set_b``, and ``not_shared``
+        (symmetric difference), each containing ``count`` and ``items``.
+        The ``relationships`` entry contains boolean equality, disjointness,
+        subset, proper subset, superset, and proper superset results.
+    """
 
     def set_data(items: set[T]) -> dict[str, object]:
         result = items if not sort_items else sorted(items, key=lambda i: str(i))
@@ -43,7 +63,35 @@ def analyze_sets(
 
 
 def analyze_regex(pattern: str, text: str) -> dict[str, Any]:
-    """Return pattern metadata and results of common regex operations."""
+    """Return pattern metadata and results of common regex operations.
+
+    Parameters
+    ----------
+    pattern : str
+        Regular expression to compile. Flags may be specified inline.
+    text : str
+        Text to search, match, and split.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``pattern`` contains the source, effective flags, group count, and
+        named-group index. ``text`` contains the input value and length.
+        ``operations`` contains ``search``, ``match``, and ``fullmatch``
+        results as match dictionaries or None. Each match dictionary contains
+        the matched text, span, start and end offsets, captured groups,
+        named groups, and last matched group index and name.
+        ``finditer`` and ``findall`` contain ``count`` and ``matches``;
+        ``finditer`` uses match dictionaries, while ``findall`` uses the
+        standard library's strings or tuples depending on capturing groups.
+        ``split`` contains ``count`` and ``parts``, including captured
+        separators when present in the pattern.
+
+    Raises
+    ------
+    re.error
+        If the regular expression is invalid.
+    """
 
     def match_data(match: re.Match[str] | None) -> dict[str, Any] | None:
         if match is None:
