@@ -44,7 +44,7 @@ def _compile(
     return re.compile(pattern, default)
 
 
-def resolve(
+def _resolve(
     regex_name: str,
     regex: re.Pattern,
     text: Any,

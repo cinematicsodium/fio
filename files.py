@@ -129,6 +129,7 @@ def _fmt_str(obj: Any, func: Callable[[Any], str]) -> str:
     except (TypeError, ValueError):
         return str(obj)
 
+
 def hyperlink(url: str, label: str | None = None) -> str:
     """
     Return an OSC 8 terminal hyperlink.
@@ -148,6 +149,7 @@ def hyperlink(url: str, label: str | None = None) -> str:
 
     label = label or url
     return f"\x1b]8;;{url}\x1b\\{label}\x1b]8;;\x1b\\"
+
 
 def pprint(*objs: Any) -> None:
     """Pretty-print one or more objects.
@@ -522,7 +524,7 @@ def validate_dirs(src_dir: PathLike, dest_dir: PathLike) -> tuple[Path, Path]:
             dest_dir.mkdir(parents=True, exist_ok=True)
         except OSError as exc:
             raise OSError(
-                f"Could not create destination directory {dest_dir}: {exc}"
+                f"Could not create destination directory {dest_dir}: {exc!r}"
             ) from exc
     elif not dest_dir.is_dir():
         raise NotADirectoryError(
@@ -627,7 +629,7 @@ def _move(file: Path, dest: Path) -> bool:
         shutil.move(file, dest)
         return True
     except OSError as exc:
-        console.print(f"Failed to transfer {file!s} to {dest!s}: {exc}")
+        console.print(f"Failed to transfer {file!s} to {dest!s}: {exc!r}")
         return False
 
 

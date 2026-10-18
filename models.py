@@ -47,7 +47,7 @@ class BaseModel(_BaseModel):
         data = reader(file)
         return cls.model_validate(data)
 
-    def as_json(self) -> str:
+    def to_json(self) -> str:
         """Serialize the model as formatted JSON.
 
         Returns
@@ -57,9 +57,9 @@ class BaseModel(_BaseModel):
         """
         from .files import json_str
 
-        return json_str(self.as_dict(), normalize_data=False)
+        return json_str(self.to_dict(), normalize_data=False)
 
-    def as_dict(self) -> dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         """Return model fields as a dictionary.
 
         Returns
@@ -68,26 +68,3 @@ class BaseModel(_BaseModel):
             Field mapping.
         """
         return self.model_dump()
-
-    def keys(self) -> list[str]:
-        """Return model field names.
-
-        Returns
-        -------
-        list[str]
-            Model field names.
-        """
-        return list(self.as_dict().keys())
-
-    def values(self) -> list[Any]:
-        """Return normalized model field values.
-
-        Returns
-        -------
-        list[Any]
-            Model field values.
-        """
-        return list(self.as_dict().values())
-
-    def __hash__(self):
-        return hash(id(self))

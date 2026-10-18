@@ -14,7 +14,7 @@ from .patterns import (
     RE_WORD,
     ErrorMode,
     RegexOp,
-    resolve,
+    _resolve,
 )
 
 
@@ -312,7 +312,7 @@ def find_email(
     ValueError
         If no email is found in strict mode.
     """
-    match = resolve("RE_EMAIL", RE_EMAIL, value, operation, error_mode)
+    match = _resolve("RE_EMAIL", RE_EMAIL, value, operation, error_mode)
     return match or default
 
 

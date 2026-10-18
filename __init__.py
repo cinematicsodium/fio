@@ -13,7 +13,7 @@ from tabulate import tabulate
 
 from . import regex, types
 from .analysis import analyze_sets
-from .dates import find_datetime, now, to_datetime
+from .dates import to_datetime
 from .excel import inspect_workbook, read_excel
 from .files import (
     CSV_FILE,
@@ -64,26 +64,26 @@ __all__ = [
     "BaseModel",
     "Console",
     "Faker",
+    "Path",
     "Progress",
     "Status",
-    "datetime",
     "analyze_sets",
+    "datetime",
     "extract_alnums",
     "extract_alphas",
     "extract_digits",
     "extract_float",
     "extract_words",
     "find_combinations",
-    "find_datetime",
     "find_email",
     "fiopath",
     "format_camel",
     "format_path",
+    "hyperlink",
     "ic",
     "inspect",
     "inspect_workbook",
     "is_path",
-    "hyperlink",
     "jprint",
     "json_str",
     "load",
@@ -92,8 +92,6 @@ __all__ = [
     "load_yaml",
     "move_files",
     "normalize",
-    "now",
-    "Path",
     "play_notification",
     "pp",
     "pprint",

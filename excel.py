@@ -14,6 +14,7 @@ from polars import DataFrame
 from pydantic import Field
 
 from .models import BaseModel
+from .regex import extract_alnums
 
 filterwarnings("ignore", category=UserWarning, module="openpyxl")
 
@@ -119,6 +120,36 @@ def save_csv(
     df.write_csv(path, include_header=include_header, separator=separator)
 
 
+def column_name_map(columns: Sequence[str]) -> dict[str, str]:
+    """Map column names to normalized alphanumeric identifiers.
+
+    Each column name is reduced to its alphanumeric characters (joined by
+    underscores) and uppercased. When two names normalize to the same
+    identifier, the later one receives a numeric suffix (e.g. ``FOO``,
+    ``FOO_001``) to keep every key unique.
+
+    Parameters
+    ----------
+    columns : Sequence[str]
+        Original column names.
+
+    Returns
+    -------
+    dict[str, str]
+        Mapping from each original name to its normalized identifier.
+    """
+    mapping: dict[str, str] = {}
+    alnums: list[str] = []
+
+    for col in columns:
+        alnum = copy = extract_alnums(col, str, sep="_").upper()
+        while alnum in alnums:
+            alnum = f"{copy}_{alnums.count(copy):03d}"
+        alnums.append(alnum)
+        mapping[col] = alnum
+    return mapping
+
+
 def read_excel(
     source: str | Path | BytesIO,
     *,
@@ -126,10 +157,12 @@ def read_excel(
     table_name: str | None = None,
     has_header: bool = True,
     columns: list[str] | None = None,
-    rename_mapping: dict[str, str] | None = None,
     drop_empty_rows: bool = True,
     drop_empty_cols: bool = True,
-    nulls_last: bool = True,
+    infer_schema_length: int | None = 5_000,
+    include_file_paths: str | None = None,
+    normalize_columns: bool = False,
+    to_strings: bool = False,
 ) -> pl.DataFrame:
     """Read an Excel worksheet or named table into dictionaries.
 
@@ -143,16 +176,20 @@ def read_excel(
         Named table to read from the worksheet.
     has_header : bool, default=True
         Use the first row as column names.
-    columns : list[str] or None, optional
-        Source columns to select before renaming.
-    rename_mapping : dict[str, str] or None, optional
-        Map selected source column names to output names.
+    columns : columns: Sequence[int] or Sequence[str] or str or None, optional
+        Columns to read from the sheet; if not specified, all columns are read. Can be given as a sequence of column names or indices, or a single column name.
     drop_empty_rows : bool, default=True
         Remove rows containing only null values.
     drop_empty_cols : bool, default=True
         Remove unnamed empty columns according to Polars' rules.
-    nulls_last : bool, default=True
-        Sort null values to the end of each column when returning a DataFrame.
+    infer_schema_length : int | None, default=5_000
+        The maximum number of rows to scan for schema inference.
+    include_file_paths : str or None, optional
+        Include the path of the source file(s) as a column with this name.
+    normalize_columns : bool, default=False
+        Rename columns to normalized alphanumeric identifiers.
+    to_strings : bool, default=False
+        Convert all columns to strings.
 
     Returns
     -------
@@ -165,12 +202,16 @@ def read_excel(
         table_name=table_name,
         has_header=has_header,
         columns=columns,
+        infer_schema_length=infer_schema_length,
+        include_file_paths=include_file_paths,
         drop_empty_rows=drop_empty_rows,
         drop_empty_cols=drop_empty_cols,
     )
-    if rename_mapping:
-        df = df.rename(rename_mapping)
-    return df.sort(by=df.columns, nulls_last=nulls_last)
+    if normalize_columns:
+        df = df.rename(column_name_map(df.columns))
+    if to_strings:
+        df = df_to_strings(df)
+    return df
 
 
 def df_to_strings(
@@ -236,7 +277,7 @@ def save_excel(
         If column lists have unequal lengths.
     """
     df = pl.DataFrame(data, infer_schema_length=infer_schema_length)
-    path = Path(file).expanduser()
+    path = Path(file).resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     df.write_excel(
         path,
