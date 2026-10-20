@@ -19,45 +19,28 @@ from .patterns import (
 
 
 @overload
-def extract_alnums(value: str, out: type[list] = list) -> list[str]:
-    """Extract alphanumeric runs as a list.
-
-    Parameters
-    ----------
-    value : str
-        Text to search.
-    out : type[list], default=list
-        Requested list output type.
-
-    Returns
-    -------
-    list[str]
-        Extracted runs.
-    """
+def extract_alnums(
+    value: str,
+    *,
+    out: type[str],
+    sep: str = " ",
+) -> str: ...
 
 
 @overload
-def extract_alnums(value: str, out: type[str], *, sep: str = " ") -> str:
-    """Extract alphanumeric runs as text.
-
-    Parameters
-    ----------
-    value : str
-        Text to search.
-    out : type[str]
-        Requested string output type.
-    sep : str, default=" "
-        Separator between runs.
-
-    Returns
-    -------
-    str
-        Joined extracted runs.
-    """
+def extract_alnums(
+    value: str,
+    *,
+    out: type[list] = list,
+    sep: str = " ",
+) -> list[str]: ...
 
 
 def extract_alnums(
-    value: str, out: type[list] | type[str] = list, *, sep: str = " "
+    value: str,
+    out: type[list | str] = list,
+    *,
+    sep: str = " ",
 ) -> list[str] | str:
     """Extract alphabetic and numeric runs.
 
@@ -76,7 +59,7 @@ def extract_alnums(
         Alphabetic and numeric runs.
     """
     items = RE_ALNUM.findall(value)
-    return sep.join(items) if out is str else items
+    return items if out is list else sep.join(items)
 
 
 @overload
