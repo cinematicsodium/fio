@@ -14,7 +14,7 @@ from polars import DataFrame
 from pydantic import Field
 
 from .models import BaseModel
-from .regex import extract_alnums
+from .regex import to_snake_case
 
 filterwarnings("ignore", category=UserWarning, module="openpyxl")
 
@@ -142,7 +142,7 @@ def column_name_map(columns: Sequence[str]) -> dict[str, str]:
     alnums: list[str] = []
 
     for col in columns:
-        alnum = copy = extract_alnums(col, str, sep="_").upper()
+        alnum = copy = to_snake_case(col).upper()
         while alnum in alnums:
             alnum = f"{copy}_{alnums.count(copy):03d}"
         alnums.append(alnum)
