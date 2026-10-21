@@ -4,6 +4,7 @@ import json
 import shutil
 import warnings
 from collections.abc import Callable, Iterable
+from enum import IntEnum
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,17 @@ class FallbackDumper(yaml.SafeDumper):
             "tag:yaml.org,2002:str",
             str(data),
         )
+
+
+class WIDGET_TYPE(IntEnum):
+    UNKNOWN = 0
+    BUTTON = 1
+    CHECKBOX = 2
+    COMBOBOX = 3
+    LISTBOX = 4
+    RADIOBOTTON = 5
+    SIGNATURE = 6
+    TEXT = 7
 
 
 class TransferResults(BaseModel):
@@ -464,22 +476,23 @@ def read_pdf(file: PathLike) -> dict[str, str | bool]:
         Normalized field names mapped to text or checkbox values. Invalid
         PDFs return an empty dictionary.
     """
-    import pymupdf
+    import pymupdf as pdf
 
-    translations = {
-        "yes": True,
-        "no": False,
-        "on": True,
-        "off": False,
-    }
+    def get_value(widget: pdf.Widget):
+        str_value = str(widget.field_value).strip()
+        str_type = str(widget.field_type_string)
+        if str_type in ("CheckBox", "RadioButton"):
+            return str_value.lower() == str(widget.on_state()).lower()
+        return bool(widget.is_signed) if str_type == "Signature" else str_value
+
     data: dict[str, str | bool] = {}
     try:
-        with pymupdf.open(file) as pdf:
-            for page in pdf:
+        with pdf.open(file) as doc:
+            for page in doc:
                 for widget in page.widgets():
                     name = to_snake_case(widget.field_name)  # type: ignore
-                    value = str(widget.field_value or "").strip()  # type: ignore
-                    data[name] = translations.get(value.lower(), value)
+                    value = get_value(widget)  # type: ignore
+                    data[name] = value
     except (OSError, RuntimeError, ValueError):
         pass
     return data
