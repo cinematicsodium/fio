@@ -6,22 +6,6 @@ from typing import Annotated, Any, TypeAlias
 from pydantic import BeforeValidator, StringConstraints
 
 
-def _resolve_none(value: Any) -> Any:
-    """Replace ``None`` with an empty string.
-
-    Parameters
-    ----------
-    value : Any
-        Value to normalize.
-
-    Returns
-    -------
-    Any
-        Original value or an empty string.
-    """
-    return "" if value is None else value.strip() if isinstance(value, str) else value
-
-
 def _fmt_int_str(value: Any) -> str:
     """Format a value as an integer string when possible.
 
@@ -37,11 +21,10 @@ def _fmt_int_str(value: Any) -> str:
     """
     from .regex import RE_FLOAT_INT
 
-    if not (value := _resolve_none(value)):
+    if value is None or not (str_val := str(value)).strip():
         return ""
     if isinstance(value, (float, int)):
         return str(int(float(value)))
-    str_val = str(value)
     if match := RE_FLOAT_INT.match(str_val):
         return str(int(float(match.group())))
     return str_val
@@ -62,13 +45,13 @@ def _fmt_email_str(value: Any) -> str:
     """
     from .regex.transforms import find_email
 
-    value = _resolve_none(value)
+    value = "" if value is None else value
     return str(find_email(value, error_mode="ignore", default=str(value)))
 
 
 _UpperConstraints = StringConstraints(strip_whitespace=True, to_upper=True)
 _LowerConstraints = StringConstraints(strip_whitespace=True, to_lower=True)
-_NoneValidator = BeforeValidator(_resolve_none)
+_NoneValidator = BeforeValidator(lambda x: "" if x is None else x)
 
 UpperStr = Annotated[str, _UpperConstraints, _NoneValidator]
 LowerStr = Annotated[str, _LowerConstraints, _NoneValidator]
