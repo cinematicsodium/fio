@@ -19,7 +19,7 @@ def _resolve_none(value: Any) -> Any:
     Any
         Original value or an empty string.
     """
-    return value if value is not None else ""
+    return "" if value is None else value.strip() if isinstance(value, str) else value
 
 
 def _fmt_int_str(value: Any) -> str:
@@ -35,13 +35,16 @@ def _fmt_int_str(value: Any) -> str:
     str
         Integer-formatted or original string value.
     """
-    value = _resolve_none(value)
-    if isinstance(value, str):
-        return value
-    try:
+    from .regex import RE_FLOAT_INT
+
+    if not (value := _resolve_none(value)):
+        return ""
+    if isinstance(value, (float, int)):
         return str(int(float(value)))
-    except (OverflowError, TypeError, ValueError):
-        return value
+    str_val = str(value)
+    if match := RE_FLOAT_INT.match(str_val):
+        return str(int(float(match.group())))
+    return str_val
 
 
 def _fmt_email_str(value: Any) -> str:
