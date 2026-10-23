@@ -54,7 +54,7 @@ from .regex import (
     to_snake_case,
 )
 from .sounds import play_notification
-from .text import normalize, sorted_unique, uuid_str
+from .text import normalize, uuid_str
 
 __all__ = [
     "CSV_FILE",
@@ -104,7 +104,6 @@ __all__ = [
     "save_json",
     "save_lines",
     "save_yaml",
-    "sorted_unique",
     "tabulate",
     "to_datetime",
     "to_float",
