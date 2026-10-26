@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from pathlib import Path
+from re import compile
 
 from faker import Faker
 from icecream import ic
@@ -69,6 +70,7 @@ __all__ = [
     "Status",
     "analyze_sets",
     "datetime",
+    "compile",
     "extract_alnums",
     "extract_alphas",
     "extract_digits",
