@@ -6,10 +6,6 @@ from re import compile
 
 from faker import Faker
 from icecream import ic
-from rich import inspect, print
-from rich.console import Console
-from rich.progress import Progress
-from rich.status import Status
 from tabulate import tabulate
 
 from . import regex, types
@@ -29,8 +25,6 @@ from .files import (
     load_lines,
     load_yaml,
     move_files,
-    pp,
-    pprint,
     read_pdf,
     read_text,
     save,
@@ -54,6 +48,7 @@ from .regex import (
     format_camel,
     to_snake_case,
 )
+from .richlib import Console, Progress, Status, get_console, inspect, pp, pprint
 from .sounds import play_notification
 from .text import normalize, uuid_str
 
@@ -81,6 +76,7 @@ __all__ = [
     "fiopath",
     "format_camel",
     "format_path",
+    "get_console",
     "hyperlink",
     "ic",
     "inspect",
@@ -97,7 +93,6 @@ __all__ = [
     "play_notification",
     "pp",
     "pprint",
-    "print",
     "read_excel",
     "read_pdf",
     "read_text",
