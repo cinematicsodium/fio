@@ -9,17 +9,16 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from rich.console import Console
 
 from .models import BaseModel
 from .paths import fiopath
 from .regex.transforms import to_snake_case
+from .richlib import console, pprint
 from .text import normalize
 from .types import SCALAR, PathLike
 
 warnings.filterwarnings("ignore", module=r"pymupdf(\..*)?")
 warnings.filterwarnings("ignore", module=r"mupdf(\..*)?")
-console = Console()
 
 TXT_FILE = fiopath.txt_file
 JSON_FILE = fiopath.json_file
@@ -163,29 +162,14 @@ def hyperlink(url: str, label: str | None = None) -> str:
     return f"\x1b]8;;{url}\x1b\\{label}\x1b]8;;\x1b\\"
 
 
-def pprint(*objs: Any) -> None:
-    """Pretty-print one or more objects.
-
-    Parameters
-    ----------
-    *objs : Any
-        Objects to print.
-    """
-    console.print(*objs)
-
-
-def pp(*objs: Any) -> None:
-    """Pretty-print one or more objects.
-
-    Parameters
-    ----------
-    *objs : Any
-        Objects to print.
-    """
-    console.print(*objs)
-
-
-def jprint(*objs: Any) -> None:
+def jprint(
+    *objs: Any,
+    indent_guides: bool = True,
+    max_length: int | None = None,
+    max_string: int | None = None,
+    max_depth: int | None = None,
+    expand_all: bool = False,
+) -> None:
     """Print an object as JSON when possible.
 
     Parameters
@@ -193,10 +177,25 @@ def jprint(*objs: Any) -> None:
     *objs : Any
         Objects to print.
     """
-    console.print(*(_fmt_str(obj, json_str) for obj in objs))
+    pprint(
+        *(_fmt_str(obj, json_str) for obj in objs),
+        console=console,
+        indent_guides=indent_guides,
+        max_length=max_length,
+        max_string=max_string,
+        max_depth=max_depth,
+        expand_all=expand_all,
+    )
 
 
-def yprint(*objs: Any) -> None:
+def yprint(
+    *objs: Any,
+    indent_guides: bool = True,
+    max_length: int | None = None,
+    max_string: int | None = None,
+    max_depth: int | None = None,
+    expand_all: bool = False,
+) -> None:
     """Print an object as YAML when possible.
 
     Parameters
@@ -204,7 +203,15 @@ def yprint(*objs: Any) -> None:
     *objs : Any
         Objects to print.
     """
-    console.print(*(_fmt_str(obj, yaml_str) for obj in objs))
+    pprint(
+        *(_fmt_str(obj, yaml_str) for obj in objs),
+        console=console,
+        indent_guides=indent_guides,
+        max_length=max_length,
+        max_string=max_string,
+        max_depth=max_depth,
+        expand_all=expand_all,
+    )
 
 
 def load(file: PathLike) -> str:
