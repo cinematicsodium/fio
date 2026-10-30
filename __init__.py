@@ -48,7 +48,7 @@ from .regex import (
     format_camel,
     to_snake_case,
 )
-from .richlib import Console, Progress, Status, get_console, inspect, pp, pprint
+from .richlib import Console, Progress, Status, get_console, inspect, pp, pprint, print
 from .sounds import play_notification
 from .text import normalize, uuid_str
 
@@ -93,6 +93,7 @@ __all__ = [
     "play_notification",
     "pp",
     "pprint",
+    "print",
     "read_excel",
     "read_pdf",
     "read_text",
