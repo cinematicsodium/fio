@@ -13,7 +13,7 @@ import yaml
 from .models import BaseModel
 from .paths import fiopath
 from .regex.transforms import to_snake_case
-from .richlib import console, pprint
+from .richlib import console, print
 from .text import normalize
 from .types import SCALAR, PathLike
 
@@ -162,14 +162,7 @@ def hyperlink(url: str, label: str | None = None) -> str:
     return f"\x1b]8;;{url}\x1b\\{label}\x1b]8;;\x1b\\"
 
 
-def jprint(
-    *objs: Any,
-    indent_guides: bool = True,
-    max_length: int | None = None,
-    max_string: int | None = None,
-    max_depth: int | None = None,
-    expand_all: bool = False,
-) -> None:
+def jprint(*objs: Any) -> None:
     """Print an object as JSON when possible.
 
     Parameters
@@ -177,25 +170,11 @@ def jprint(
     *objs : Any
         Objects to print.
     """
-    pprint(
-        *(_fmt_str(obj, json_str) for obj in objs),
-        console=console,
-        indent_guides=indent_guides,
-        max_length=max_length,
-        max_string=max_string,
-        max_depth=max_depth,
-        expand_all=expand_all,
-    )
+    fmt = lambda x: json_str(x, normalize_data=False)
+    print(*(_fmt_str(obj, fmt) for obj in objs))
 
 
-def yprint(
-    *objs: Any,
-    indent_guides: bool = True,
-    max_length: int | None = None,
-    max_string: int | None = None,
-    max_depth: int | None = None,
-    expand_all: bool = False,
-) -> None:
+def yprint(*objs: Any) -> None:
     """Print an object as YAML when possible.
 
     Parameters
@@ -203,15 +182,8 @@ def yprint(
     *objs : Any
         Objects to print.
     """
-    pprint(
-        *(_fmt_str(obj, yaml_str) for obj in objs),
-        console=console,
-        indent_guides=indent_guides,
-        max_length=max_length,
-        max_string=max_string,
-        max_depth=max_depth,
-        expand_all=expand_all,
-    )
+    fmt = lambda x: yaml_str(x, normalize_data=False)
+    print(*(_fmt_str(obj, fmt) for obj in objs))
 
 
 def load(file: PathLike) -> str:
