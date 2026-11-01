@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import uuid
 from collections.abc import Collection, Iterable, Mapping
 from datetime import datetime
@@ -40,16 +41,14 @@ def normalize(obj: Any, sort_keys: bool = False) -> Any:
     if isinstance(obj, SCALAR):
         return clean_scalar(obj)
     if isinstance(obj, Mapping):
-        items = sorted(obj.items() if sort_keys else obj.items())
+        items = sorted(obj.items()) if sort_keys else obj.items()
         return {key: normalize(value) for key, value in items}
     if isinstance(obj, Collection):
         items = [normalize(item) for item in obj]
         if sort_keys:
             for key in (lambda x: x, lambda x: str(x)):
-                try:
+                with contextlib.suppress(TypeError):
                     items.sort(key=key)
-                except Exception:
-                    continue
         return items
     if hasattr(obj, "isoformat") and callable(obj.isoformat):
         iso_value = obj.isoformat()
