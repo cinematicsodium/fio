@@ -44,12 +44,10 @@ def read_csv(
     *,
     has_header: bool = True,
     columns: Sequence[str] | None = None,
-    rename_mapping: dict[str, str] | None = None,
     separator: str = "\t",
     ignore_errors: bool = False,
     try_parse_dates: bool = True,
-    to_dicts: bool = True,
-) -> list[dict[str, Any]] | dict[str, list[Any]]:
+) -> pl.DataFrame:
     """Read a delimited file into row or column dictionaries.
 
     Parameters
@@ -60,8 +58,6 @@ def read_csv(
         Use the first row as column names.
     columns : Sequence[str] or None, optional
         Source columns to select before renaming.
-    rename_mapping : dict[str, str] or None, optional
-        Map selected source column names to output names.
     separator : str, default="\\t"
         Single-byte column separator.
     ignore_errors : bool, default=False
@@ -73,8 +69,8 @@ def read_csv(
 
     Returns
     -------
-    list[dict[str, Any]] or dict[str, list[Any]]
-        Data with Polars-inferred types and null values represented by None.
+    DataFrame
+        Raw DataFrame loaded from the CSV file.
     """
     df = pl.read_csv(
         source,
@@ -84,9 +80,7 @@ def read_csv(
         ignore_errors=ignore_errors,
         try_parse_dates=try_parse_dates,
     )
-    if rename_mapping:
-        df = df.rename(rename_mapping)
-    return df.to_dicts() if to_dicts else df.to_dict(as_series=False)
+    return df
 
 
 def save_csv(
