@@ -11,7 +11,15 @@ from tabulate import tabulate
 from . import regex, types
 from .analysis import analyze_sets
 from .dates import to_datetime
-from .excel import inspect_workbook, read_excel
+from .excel import (
+    column_name_map,
+    df_to_strings,
+    inspect_workbook,
+    read_csv,
+    read_excel,
+    save_csv,
+    save_excel,
+)
 from .files import (
     CSV_FILE,
     JSON_FILE,
@@ -64,8 +72,8 @@ __all__ = [
     "Progress",
     "Status",
     "analyze_sets",
-    "compile",
     "datetime",
+    "compile",
     "extract_alnums",
     "extract_alphas",
     "extract_digits",
@@ -114,4 +122,9 @@ __all__ = [
     "write_text",
     "yaml_str",
     "yprint",
+    "column_name_map",
+    "df_to_strings",
+    "read_csv",
+    "save_csv",
+    "save_excel",
 ]
