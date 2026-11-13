@@ -327,23 +327,14 @@ def format_path(value: PathLike) -> str:
 def unique_path(value: PathLike) -> Path:
     """Return an unused version of a file or folder path."""
     path = Path(value)
-
     if not path.exists():
         return path
 
-    parent = path.parent
-
-    if path.is_dir():
-        stem = path.name
-        suffix = ""
-    else:
-        stem = path.stem
-        suffix = path.suffix
-
+    stem = path.stem
     counter = 2
 
-    while path.exists():
-        path = parent / f"{stem} [{counter:03d}]{suffix}"
+    while path in list(path.parent.iterdir()):
+        path = path.with_stem(f"{stem} _ {counter:03d}")
         counter += 1
 
     return path
