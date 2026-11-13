@@ -45,7 +45,7 @@ from .files import (
 )
 from .models import BaseModel
 from .numbers import find_combinations, to_float, to_int
-from .paths import fiopath, format_path, is_path, to_path, unique_path
+from .paths import fiopath, rpath, rposix, unique_path
 from .regex import (
     extract_alnums,
     extract_alphas,
@@ -83,13 +83,11 @@ __all__ = [
     "find_email",
     "fiopath",
     "format_camel",
-    "format_path",
     "get_console",
     "hyperlink",
     "ic",
     "inspect",
     "inspect_workbook",
-    "is_path",
     "jprint",
     "json_str",
     "load",
@@ -106,6 +104,8 @@ __all__ = [
     "read_pdf",
     "read_text",
     "regex",
+    "rpath",
+    "rposix",
     "save",
     "save_json",
     "save_lines",
@@ -114,7 +114,6 @@ __all__ = [
     "to_datetime",
     "to_float",
     "to_int",
-    "to_path",
     "to_snake_case",
     "types",
     "unique_path",
