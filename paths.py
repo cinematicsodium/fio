@@ -4,10 +4,8 @@ import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
 
-from .regex.patterns import RE_PATH
-from .types import AbsolutePath, PathLike
+from .types import PathLike
 
 
 def _path_strings(path: Path) -> tuple[str, str]:
@@ -235,40 +233,6 @@ class FioPath:
 fiopath = FioPath()
 
 
-def to_path(path: PathLike) -> AbsolutePath:
-    """Convert a path-like value to an absolute path.
-
-    Parameters
-    ----------
-    path : str or pathlib.Path
-        Path-like value to convert.
-
-    Returns
-    -------
-    pathlib.Path
-        Absolute path.
-    """
-    return Path(path).absolute()
-
-
-def is_path(value: Any) -> bool:
-    """Return whether a value is a path or contains path-like text.
-
-    Parameters
-    ----------
-    value : Any
-        Value to inspect.
-
-    Returns
-    -------
-    bool
-        Whether the value is path-like.
-    """
-    return isinstance(value, Path) or (
-        isinstance(value, str) and bool(RE_PATH.match(value))
-    )
-
-
 def _normalize_path(value: PathLike) -> str | None:
     """Normalize a path-like value to a POSIX-style path.
 
@@ -327,23 +291,22 @@ def format_path(value: PathLike) -> str:
 def unique_path(value: PathLike) -> Path:
     """Return an unused version of a file or folder path."""
     path = Path(value)
-
     if not path.exists():
         return path
 
-    parent = path.parent
-
-    if path.is_dir():
-        stem = path.name
-        suffix = ""
-    else:
-        stem = path.stem
-        suffix = path.suffix
-
+    stem = path.stem
     counter = 2
 
-    while path.exists():
-        path = parent / f"{stem} [{counter:03d}]{suffix}"
+    while path in list(path.parent.iterdir()):
+        path = path.with_stem(f"{stem} _ {counter:03d}")
         counter += 1
 
     return path
+
+
+def rpath(value: PathLike):
+    return repr(str(value))
+
+
+def rposix(value: PathLike):
+    return rpath(Path(value).as_posix())

@@ -10,9 +10,8 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, TypeVar
 
-from .paths import format_path, is_path
 from .regex import extract_alnums
-from .types import SCALAR, ScalarType, UpperStr
+from .types import SCALAR, UpperStr
 
 K = TypeVar("K")
 V = TypeVar("V")
@@ -34,45 +33,28 @@ def normalize(obj: Any, sort_keys: bool = False) -> Any:
     Any
         Normalized scalar, mapping, sequence, or string representation.
     """
+    if isinstance(obj, SCALAR):
+        return obj
+    if isinstance(obj, Path):
+        return obj.as_posix()
     if isinstance(obj, Enum):
         return obj.value
-    if isinstance(obj, Path):
-        return format_path(obj)
-    if isinstance(obj, SCALAR):
-        return clean_scalar(obj)
     if isinstance(obj, Mapping):
         items = sorted(obj.items()) if sort_keys else obj.items()
         return {key: normalize(value) for key, value in items}
     if isinstance(obj, Collection):
-        items = [normalize(item) for item in obj]
+        items = list(map(normalize, obj))
         if sort_keys:
-            for key in (lambda x: x, lambda x: str(x)):
-                with contextlib.suppress(TypeError):
+            with contextlib.suppress(Exception):
+                for key in (lambda x: x, lambda x: str(x)):
                     items.sort(key=key)
         return items
     if hasattr(obj, "isoformat") and callable(obj.isoformat):
         iso_value = obj.isoformat()
-        try:
-            return datetime.fromisoformat(iso_value).isoformat()  # type: ignore
-        except (TypeError, ValueError):
-            return iso_value
+        with contextlib.suppress(Exception):
+            iso_value = datetime.fromisoformat(iso_value).isoformat()  # type: ignore
+        return iso_value
     return str(obj)
-
-
-def clean_scalar(obj: ScalarType) -> ScalarType:
-    """Format path-like strings while preserving other scalar values.
-
-    Parameters
-    ----------
-    obj : bool, float, str, int, or None
-        Scalar value to clean.
-
-    Returns
-    -------
-    Any
-        Formatted path string or the original scalar.
-    """
-    return format_path(obj) if isinstance(obj, str) and is_path(obj) else obj
 
 
 def sort_dict(
