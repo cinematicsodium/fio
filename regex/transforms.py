@@ -299,7 +299,7 @@ def find_email(
     return match or default
 
 
-def format_camel(value: str) -> str:
+def _format_camel(value: str) -> str:
     """Insert spaces at camel-case boundaries.
 
     Parameters
@@ -345,7 +345,7 @@ def to_snake_case(value: Any) -> LowerStr:
         Lowercase, underscore-delimited text.
     """
     string: str = str(value)
-    camel: str = format_camel(string)
+    camel: str = _format_camel(string)
     words: list[str] = extract_words(camel)
     filtered = [stripped for word in words if (stripped := word.strip())]
     snake_case: str = "_".join(filtered).lower()
