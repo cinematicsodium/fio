@@ -26,6 +26,7 @@ from .patterns import (
     RE_WORD,
 )
 from .transforms import (
+    _format_camel,
     clean_ordinals,
     extract_alnums,
     extract_alphas,
@@ -33,7 +34,6 @@ from .transforms import (
     extract_float,
     extract_words,
     find_email,
-    format_camel,
     to_snake_case,
 )
 
@@ -68,6 +68,6 @@ __all__ = [
     "extract_float",
     "extract_words",
     "find_email",
-    "format_camel",
+    "_format_camel",
     "to_snake_case",
 ]
