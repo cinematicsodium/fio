@@ -4,7 +4,6 @@ import json
 import shutil
 import warnings
 from collections.abc import Callable, Iterable
-from enum import IntEnum
 from pathlib import Path
 from typing import Any
 
@@ -20,10 +19,14 @@ from .types import SCALAR, PathLike
 warnings.filterwarnings("ignore", module=r"pymupdf(\..*)?")
 warnings.filterwarnings("ignore", module=r"mupdf(\..*)?")
 
-TXT_FILE = fiopath.txt_file
-JSON_FILE = fiopath.json_file
-YAML_FILE = fiopath.yaml_file
-CSV_FILE = fiopath.csv_file
+CSV_FILE = fiopath.csv
+HTML_FILE = fiopath.html
+JSON_FILE = fiopath.json
+MD_FILE = fiopath.md
+TSV_FILE = fiopath.tsv
+TXT_FILE = fiopath.txt
+XLSX_FILE = fiopath.xlsx
+YAML_FILE = fiopath.yaml
 
 
 class FallbackDumper(yaml.SafeDumper):
@@ -32,17 +35,6 @@ class FallbackDumper(yaml.SafeDumper):
             "tag:yaml.org,2002:str",
             str(data),
         )
-
-
-class WIDGET_TYPE(IntEnum):
-    UNKNOWN = 0
-    BUTTON = 1
-    CHECKBOX = 2
-    COMBOBOX = 3
-    LISTBOX = 4
-    RADIOBOTTON = 5
-    SIGNATURE = 6
-    TEXT = 7
 
 
 class TransferResults(BaseModel):
@@ -118,7 +110,7 @@ def yaml_str(data: Any, sort_keys: bool = False, normalize_data: bool = True) ->
     return text
 
 
-def _fmt_str(obj: Any, func: Callable[[Any], str]) -> str:
+def _to_str(obj: Any, func: Callable[[Any], str]) -> str:
     """Format a value with a fallback string conversion.
 
     Parameters
@@ -141,27 +133,6 @@ def _fmt_str(obj: Any, func: Callable[[Any], str]) -> str:
         return str(obj)
 
 
-def hyperlink(url: str, label: str | None = None) -> str:
-    """
-    Return an OSC 8 terminal hyperlink.
-
-    Parameters
-    ----------
-    url : str
-        URL for the hyperlink.
-    text : str | None, optional
-        Text to show for the hyperlink. If not specified, use `url`.
-
-    Returns
-    -------
-    str
-        Terminal text that contains the OSC 8 hyperlink.
-    """
-
-    label = label or url
-    return f"\x1b]8;;{url}\x1b\\{label}\x1b]8;;\x1b\\"
-
-
 def jprint(*objs: Any) -> None:
     """Print an object as JSON when possible.
 
@@ -171,7 +142,7 @@ def jprint(*objs: Any) -> None:
         Objects to print.
     """
     fmt = lambda x: json_str(x, normalize_data=False)
-    print(*(_fmt_str(obj, fmt) for obj in objs))
+    print(*(_to_str(obj, fmt) for obj in objs))
 
 
 def yprint(*objs: Any) -> None:
@@ -183,48 +154,7 @@ def yprint(*objs: Any) -> None:
         Objects to print.
     """
     fmt = lambda x: yaml_str(x, normalize_data=False)
-    print(*(_fmt_str(obj, fmt) for obj in objs))
-
-
-def load(file: PathLike) -> str:
-    """Read text from a file.
-
-    Parameters
-    ----------
-    file : str or pathlib.Path
-        File to read.
-
-    Returns
-    -------
-    str
-        File contents.
-    """
-    return read_text(file)
-
-
-def save(data: Any, file: PathLike) -> str:
-    """Save data using the format implied by the file suffix.
-
-    Parameters
-    ----------
-    data : Any
-        Data to save.
-    file : str or pathlib.Path
-        Destination file. JSON and YAML suffixes select serialization;
-        other suffixes use plain text.
-
-    Returns
-    -------
-    str
-        Text written to the file.
-    """
-    path = Path(file)
-    ext = path.suffix.lower()
-    if ext in (".yaml", ".yml"):
-        return save_yaml(data, path)
-    if ext == ".json":
-        return save_json(data, path)
-    return write_text(data, path)
+    print(*(_to_str(obj, fmt) for obj in objs))
 
 
 def read_text(file: PathLike = TXT_FILE) -> str:
@@ -267,7 +197,15 @@ def write_text(data: Any, file: PathLike = TXT_FILE) -> str:
     return text
 
 
-def load_lines(
+def read_markdown(file: PathLike = MD_FILE) -> str:
+    return read_text(file)
+
+
+def write_markdown(data: Any, file: PathLike = MD_FILE) -> str:
+    return write_text(data, file)
+
+
+def read_lines(
     file: PathLike = TXT_FILE,
     *,
     strip: bool = False,
@@ -317,7 +255,7 @@ def load_lines(
     return lines
 
 
-def save_lines(
+def write_lines(
     lines: Iterable[Any],
     file: PathLike = TXT_FILE,
     remove_empty: bool = False,
@@ -352,7 +290,7 @@ def save_lines(
     return strings
 
 
-def load_json(file: PathLike = JSON_FILE) -> dict[Any, Any] | list[Any]:
+def read_json(file: PathLike = JSON_FILE) -> dict[Any, Any] | list[Any]:
     """Load JSON data from a file.
 
     Parameters
@@ -368,7 +306,7 @@ def load_json(file: PathLike = JSON_FILE) -> dict[Any, Any] | list[Any]:
     return json.loads(read_text(file).strip())
 
 
-def save_json(
+def write_json(
     data: Any,
     file: PathLike = JSON_FILE,
     sort_keys: bool = False,
@@ -396,7 +334,7 @@ def save_json(
     return write_text(text, file)
 
 
-def load_yaml(file: PathLike = YAML_FILE) -> dict | list | None:
+def read_yaml(file: PathLike = YAML_FILE) -> dict | list | None:
     """Load YAML data from a file.
 
     Parameters
@@ -414,7 +352,7 @@ def load_yaml(file: PathLike = YAML_FILE) -> dict | list | None:
     return data
 
 
-def save_yaml(
+def write_yaml(
     data: Any,
     file: PathLike = YAML_FILE,
     sort_keys: bool = False,
@@ -441,65 +379,60 @@ def save_yaml(
     return write_text(text, file)
 
 
-def read_pdf(file: PathLike, fmt_keys: bool = True) -> dict[str, str | bool]:
+def read_pdf(file: PathLike, snake_case: bool = True) -> dict[str, str | bool]:
     """Read form fields from a PDF.
 
     Parameters
     ----------
-    file : str or pathlib.Path
-        PDF file to read.
-    fmt_keys : bool, default=True
-        If True, convert field names to snake_case.
-        If False, preserve the original field names.
+    file : PathLike
+        Path to the PDF file.
+    snake_case : bool, default=True
+        Convert field names to snake_case if True.
 
     Returns
     -------
     dict[str, str | bool]
-        Normalized field names mapped to text or checkbox values. Invalid
-        PDFs return an empty dictionary.
+        Field names mapped to text, checkbox, radio button, or signature
+        values. Returns an empty dictionary for invalid PDFs.
     """
-    import pymupdf as pdf
+    import pymupdf
 
-    def get_value(widget: pdf.Widget):
-        output = str_value = str(widget.field_value).strip()
-        str_type = str(widget.field_type_string)
-        if str_type in ("CheckBox", "RadioButton"):
-            output = str_value.lower() == str(widget.on_state()).lower()
-        elif str_type == "Signature":
-            output = bool(widget.is_signed)
-        return output
+    fields: dict[str, str | bool] = {}
 
-    def update(items: dict, key: str, value: str | bool):
-        if key not in items:
-            items[key] = value
-            return
-
-        existing = items[key]
-        if isinstance(value, bool) and isinstance(existing, bool):
-            items[key] = existing or value
-            return
-
-        copy, counter = key, 1
-        while key in items:
-            key = f"{copy} {counter:02d}"
-
-        items[key] = value
-
-    data: dict[str, str | bool] = {}
     try:
-        with pdf.open(file) as doc:
+        with pymupdf.open(file) as doc:
             for page in doc:
                 for widget in page.widgets():
-                    if not isinstance(widget, pdf.Widget):
-                        continue
-                    key = str(widget.field_name)
-                    value = get_value(widget)
-                    update(data, key, value)
+                    assert isinstance(widget, pymupdf.Widget)
+                    name = str(widget.field_name)
+                    kind = widget.field_type_string
+                    value = str(widget.field_value).strip()
+
+                    if kind in ("CheckBox", "RadioButton"):
+                        value = value.lower() == str(widget.on_state()).lower()
+                    elif kind == "Signature":
+                        value = bool(widget.is_signed)
+
+                    if name in fields:
+                        if isinstance(value, bool) and isinstance(fields[name], bool):
+                            fields[name] |= value  # type: ignore
+                            continue
+
+                        base = name
+                        index = 1
+                        while name in fields:
+                            name = f"{base} {index:02d}"
+                            index += 1
+
+                    fields[name] = value
+
     except (OSError, RuntimeError, ValueError):
         pass
-    if fmt_keys:
-        data = {to_snake_case(key): value for key, value in data.items()}
-    return data
+
+    return {
+        (to_snake_case(name) if snake_case else name): value
+        for name, value in fields.items()
+    }
 
 
 def validate_dirs(src_dir: PathLike, dest_dir: PathLike) -> tuple[Path, Path]:
