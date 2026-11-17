@@ -33,11 +33,11 @@ class BaseModel(_BaseModel):
         ValueError
             If the file suffix is unsupported or its data is invalid.
         """
-        from .files import load_json, load_yaml
+        from .files import read_json, read_yaml
 
         file_operations = {
-            ".json": load_json,
-            ".yaml": load_yaml,
+            ".json": read_json,
+            ".yaml": read_yaml,
         }
         path = Path(file)
         reader = file_operations.get(path.suffix.lower())
