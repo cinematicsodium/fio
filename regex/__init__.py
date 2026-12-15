@@ -61,6 +61,7 @@ __all__ = [
     "RE_SYM_CODE",
     "RE_WHITESPACE",
     "RE_WORD",
+    "_format_camel",
     "clean_ordinals",
     "extract_alnums",
     "extract_alphas",
@@ -68,6 +69,5 @@ __all__ = [
     "extract_float",
     "extract_words",
     "find_email",
-    "_format_camel",
     "to_snake_case",
 ]
