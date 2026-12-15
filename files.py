@@ -295,16 +295,16 @@ def write_lines(
 
 @overload
 def read_json(
-    file: PathLike = JSON_FILE, *, expected: None = None
+    file: PathLike = JSON_FILE, *, type_hint: None = None
 ) -> dict[Any, Any] | list[Any]: ...
 
 
 @overload
-def read_json(file: PathLike = JSON_FILE, *, expected: type[_T]) -> _T: ...
+def read_json(file: PathLike = JSON_FILE, *, type_hint: type[_T]) -> _T: ...
 
 
 def read_json(
-    file: PathLike = JSON_FILE, *, expected: type[_T] | None = None
+    file: PathLike = JSON_FILE, *, type_hint: type[_T] | None = None
 ) -> _T | dict[Any, Any] | list[Any]:
     """Load JSON data from a file.
 
@@ -312,7 +312,7 @@ def read_json(
     ----------
     file : str or pathlib.Path, optional
         JSON file to read.
-    expected : type, optional
+    type_hint : type, optional
         Return type for static checking only. No validation or conversion occurs.
 
     Returns
@@ -321,7 +321,7 @@ def read_json(
         Decoded JSON value.
     """
     data = json.loads(read_text(file).strip())
-    return cast(_T, data) if expected is not None else data
+    return cast(_T, data) if type_hint is not None else data
 
 
 def write_json(
@@ -354,16 +354,16 @@ def write_json(
 
 @overload
 def read_yaml(
-    file: PathLike = YAML_FILE, *, expected: None = None
+    file: PathLike = YAML_FILE, *, type_hint: None = None
 ) -> dict | list | None: ...
 
 
 @overload
-def read_yaml(file: PathLike = YAML_FILE, *, expected: type[_T]) -> _T: ...
+def read_yaml(file: PathLike = YAML_FILE, *, type_hint: type[_T]) -> _T: ...
 
 
 def read_yaml(
-    file: PathLike = YAML_FILE, *, expected: type[_T] | None = None
+    file: PathLike = YAML_FILE, *, type_hint: type[_T] | None = None
 ) -> _T | dict | list | None:
     """Load YAML data from a file.
 
@@ -371,7 +371,7 @@ def read_yaml(
     ----------
     file : str or pathlib.Path, optional
         YAML file to read.
-    expected : type, optional
+    type_hint : type, optional
         Return type for static checking only. No validation or conversion occurs.
 
     Returns
@@ -380,7 +380,7 @@ def read_yaml(
         Decoded YAML value.
     """
     data = yaml.safe_load(read_text(file).strip())
-    return cast(_T, data) if expected is not None else data
+    return cast(_T, data) if type_hint is not None else data
 
 
 def write_yaml(
