@@ -38,25 +38,29 @@ import fio
 
 with TemporaryDirectory() as directory:
     root = Path(directory)
-    fio.save_json({"name": "Example", "enabled": True}, root / "config.json")
-    assert fio.load_json(root / "config.json")["enabled"] is True
+    fio.write_json([{"age": 25}], root / "people.json")
+    people = fio.read_json(root / "people.json", expected=list[dict[str, int]])
+    assert people[0]["age"] == 25
 
-    fio.save_yaml({"count": 3}, root / "config.yaml")
-    assert fio.load_yaml(root / "config.yaml") == {"count": 3}
+    fio.write_yaml({"count": 3}, root / "config.yaml")
+    config = fio.read_yaml(root / "config.yaml", expected=dict[str, int])
+    assert config["count"] == 3
 
-    fio.save_lines([" beta ", "alpha", "alpha", ""], root / "items.txt")
-    assert fio.load_lines(root / "items.txt", all=True) == ["alpha", "beta"]
+    fio.write_lines([" beta ", "alpha", "alpha", ""], root / "items.txt")
+    assert fio.read_lines(root / "items.txt", all=True) == ["alpha", "beta"]
 ```
 
-Writers create missing parent directories and replace existing file contents.
-`write_text`, `save`, `save_json`, and `save_yaml` return the text written;
-`save_lines` returns the prepared list of strings. An empty `save_lines` result
-leaves the destination untouched.
+`read_json` and `read_yaml` accept an optional keyword-only `expected` type
+for editors and static type checkers. The readers do not validate or convert
+values. A quoted `"25"` stays a string even with `expected=int`.
 
-`save(data, file)` selects JSON for `.json`, YAML for `.yaml` or `.yml`, and
-`write_text` otherwise. `load(file)` always returns raw text; use `load_json` or
-`load_yaml` to decode structured data. Text I/O uses UTF-8 and ignores encoding
-errors. `write_text` serializes non-string inputs as JSON.
+Writers create missing parent directories and replace existing file contents.
+`write_text`, `write_json`, and `write_yaml` return the text written.
+`write_lines` returns the prepared list of strings. An empty result leaves
+the destination untouched.
+
+`read_text` returns raw text. Text I/O uses UTF-8 and ignores encoding errors.
+`write_text` serializes non-string inputs as JSON.
 
 `json_str`, `yaml_str`, and `normalize` convert values such as paths, enums,
 collections, and dates into serializable forms. Path formatting can shorten

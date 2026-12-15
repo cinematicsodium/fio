@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -35,7 +36,7 @@ class BaseModel(_BaseModel):
         """
         from .files import read_json, read_yaml
 
-        file_operations = {
+        file_operations: dict[str, Callable[[PathLike], object]] = {
             ".json": read_json,
             ".yaml": read_yaml,
         }

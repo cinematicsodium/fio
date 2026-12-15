@@ -5,7 +5,7 @@ import shutil
 import warnings
 from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar, cast, overload
 
 import yaml
 
@@ -27,6 +27,9 @@ TSV_FILE = fiopath.tsv
 TXT_FILE = fiopath.txt
 XLSX_FILE = fiopath.xlsx
 YAML_FILE = fiopath.yaml
+
+
+_T = TypeVar("_T")
 
 
 class FallbackDumper(yaml.SafeDumper):
@@ -290,20 +293,35 @@ def write_lines(
     return strings
 
 
-def read_json(file: PathLike = JSON_FILE) -> dict[Any, Any] | list[Any]:
+@overload
+def read_json(
+    file: PathLike = JSON_FILE, *, expected: None = None
+) -> dict[Any, Any] | list[Any]: ...
+
+
+@overload
+def read_json(file: PathLike = JSON_FILE, *, expected: type[_T]) -> _T: ...
+
+
+def read_json(
+    file: PathLike = JSON_FILE, *, expected: type[_T] | None = None
+) -> _T | dict[Any, Any] | list[Any]:
     """Load JSON data from a file.
 
     Parameters
     ----------
     file : str or pathlib.Path, optional
         JSON file to read.
+    expected : type, optional
+        Return type for static checking only. No validation or conversion occurs.
 
     Returns
     -------
-    dict, list, or None
+    object
         Decoded JSON value.
     """
-    return json.loads(read_text(file).strip())
+    data = json.loads(read_text(file).strip())
+    return cast(_T, data) if expected is not None else data
 
 
 def write_json(
@@ -334,22 +352,35 @@ def write_json(
     return write_text(text, file)
 
 
-def read_yaml(file: PathLike = YAML_FILE) -> dict | list | None:
+@overload
+def read_yaml(
+    file: PathLike = YAML_FILE, *, expected: None = None
+) -> dict | list | None: ...
+
+
+@overload
+def read_yaml(file: PathLike = YAML_FILE, *, expected: type[_T]) -> _T: ...
+
+
+def read_yaml(
+    file: PathLike = YAML_FILE, *, expected: type[_T] | None = None
+) -> _T | dict | list | None:
     """Load YAML data from a file.
 
     Parameters
     ----------
     file : str or pathlib.Path, optional
         YAML file to read.
+    expected : type, optional
+        Return type for static checking only. No validation or conversion occurs.
 
     Returns
     -------
-    dict, list, or None
+    object
         Decoded YAML value.
     """
-    text = read_text(file).strip()
-    data = yaml.safe_load(text)
-    return data
+    data = yaml.safe_load(read_text(file).strip())
+    return cast(_T, data) if expected is not None else data
 
 
 def write_yaml(
