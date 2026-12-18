@@ -1,6 +1,6 @@
 """Extract and normalize text with regular expressions."""
 
-from typing import Any, overload
+from typing import Any, Literal, overload
 
 from ..types import LowerStr
 from .patterns import (
@@ -20,162 +20,90 @@ from .patterns import (
 
 @overload
 def extract_alnums(
-    value: str,
-    *,
-    out: type[str],
-    sep: str = " ",
-) -> str: ...
-
-
-@overload
-def extract_alnums(
-    value: str,
-    *,
-    out: type[list] = list,
-    sep: str = " ",
+    value: str, joined: Literal[False] = False, *, sep: str = " "
 ) -> list[str]: ...
 
 
+@overload
+def extract_alnums(value: str, joined: Literal[True], *, sep: str = " ") -> str: ...
+
+
+@overload
+def extract_alnums(value: str, joined: bool, *, sep: str = " ") -> list[str] | str: ...
+
+
 def extract_alnums(
-    value: str,
-    out: type[list | str] = list,
-    *,
-    sep: str = " ",
+    value: str, joined: bool = False, *, sep: str = " "
 ) -> list[str] | str:
-    """Extract alphabetic and numeric runs.
-
-    Parameters
-    ----------
-    value : str
-        Text to search.
-    out : type
-        Output type, either ``list`` or ``str``.
-    sep : str, default=" "
-        Separator used for string output.
-
-    Returns
-    -------
-    list[str] or str
-        Alphabetic and numeric runs.
-    """
+    """Extract alphabetic and numeric runs."""
     items = RE_ALNUM.findall(value)
-    return items if out is list else sep.join(items)
+    return sep.join(items) if joined else items
 
 
 @overload
-def extract_alphas(value: str, out: type[list] = list) -> list[str]:
-    """Extract alphabetic runs as a list.
-
-    Parameters
-    ----------
-    value : str
-        Text to search.
-    out : type[list], default=list
-        Requested list output type.
-
-    Returns
-    -------
-    list[str]
-        Extracted runs.
-    """
+def extract_alphas(
+    value: str, joined: Literal[False] = False, *, sep: str = " "
+) -> list[str]: ...
 
 
 @overload
-def extract_alphas(value: str, out: type[str], *, sep: str = " ") -> str:
-    """Extract alphabetic runs as text.
+def extract_alphas(value: str, joined: Literal[True], *, sep: str = " ") -> str: ...
 
-    Parameters
-    ----------
-    value : str
-        Text to search.
-    out : type[str]
-        Requested string output type.
-    sep : str, default=" "
-        Separator between runs.
 
-    Returns
-    -------
-    str
-        Joined extracted runs.
-    """
+@overload
+def extract_alphas(value: str, joined: bool, *, sep: str = " ") -> list[str] | str: ...
 
 
 def extract_alphas(
-    value: str, out: type[list] | type[str] = list, *, sep: str = " "
+    value: str, joined: bool = False, *, sep: str = " "
 ) -> list[str] | str:
-    """Extract alphabetic runs.
-
-    Parameters
-    ----------
-    value : str
-        Text to search.
-    out : type
-        Output type, either ``list`` or ``str``.
-    sep : str, default=" "
-        Separator used for string output.
-
-    Returns
-    -------
-    list[str] or str
-        Alphabetic runs.
-    """
+    """Extract alphabetic runs."""
     items = RE_ALPHA.findall(value)
-    return sep.join(items) if out is str else items
+    return sep.join(items) if joined else items
 
 
 @overload
-def extract_digits(value: str, out: type[list] = list) -> list[str]:
-    """Extract digit runs as a list.
-
-    Parameters
-    ----------
-    value : str
-        Text to search.
-    out : type[list], default=list
-        Requested list output type.
-
-    Returns
-    -------
-    list[str]
-        Extracted digit runs.
-    """
+def extract_digits(
+    value: str, joined: Literal[False] = False, *, sep: str = " "
+) -> list[str]: ...
 
 
 @overload
-def extract_digits(value: str, out: type[str]) -> str:
-    """Extract digit runs as text.
-
-    Parameters
-    ----------
-    value : str
-        Text to search.
-    out : type[str]
-        Requested string output type.
-
-    Returns
-    -------
-    str
-        Joined digit runs.
-    """
+def extract_digits(value: str, joined: Literal[True], *, sep: str = " ") -> str: ...
 
 
-def extract_digits(value: str, out: type[list] | type[str] = list) -> list[str] | str:
-    """Extract digit runs.
+@overload
+def extract_digits(value: str, joined: bool, *, sep: str = " ") -> list[str] | str: ...
 
-    Parameters
-    ----------
-    value : str
-        Text to search.
-    out : type
-        Output type, either ``list`` or ``str``.
 
-    Returns
-    -------
-    list[str] or str
-        Digit runs.
-    """
+def extract_digits(
+    value: str, joined: bool = False, *, sep: str = " "
+) -> list[str] | str:
+    """Extract digit runs."""
     items = RE_DIGITS.findall(value)
-    return "".join(items) if out is str else items
+    return sep.join(items) if joined else items
+
+
+@overload
+def extract_words(
+    value: str, joined: Literal[False] = False, *, sep: str = " "
+) -> list[str]: ...
+
+
+@overload
+def extract_words(value: str, joined: Literal[True], *, sep: str = " ") -> str: ...
+
+
+@overload
+def extract_words(value: str, joined: bool, *, sep: str = " ") -> list[str] | str: ...
+
+
+def extract_words(
+    value: str, joined: bool = False, *, sep: str = " "
+) -> list[str] | str:
+    """Extract word-character runs."""
+    items = RE_WORD.findall(value)
+    return sep.join(items) if joined else items
 
 
 def extract_float(value: Any):
@@ -203,67 +131,6 @@ def extract_float(value: Any):
         except ValueError:
             return None
     return None
-
-
-@overload
-def extract_words(value: str, out: type[list] = list) -> list[str]:
-    """Extract word runs as a list.
-
-    Parameters
-    ----------
-    value : str
-        Text to search.
-    out : type[list], default=list
-        Requested list output type.
-
-    Returns
-    -------
-    list[str]
-        Extracted word runs.
-    """
-
-
-@overload
-def extract_words(value: str, out: type[str], sep: str = " ") -> str:
-    """Extract word runs as text.
-
-    Parameters
-    ----------
-    value : str
-        Text to search.
-    out : type[str]
-        Requested string output type.
-    sep : str, default=" "
-        Separator between runs.
-
-    Returns
-    -------
-    str
-        Joined word runs.
-    """
-
-
-def extract_words(
-    value: str, out: type[list] | type[str] = list, sep: str = " "
-) -> list[str] | str:
-    """Extract word-character runs.
-
-    Parameters
-    ----------
-    value : str
-        Text to search.
-    out : type
-        Output type, either ``list`` or ``str``.
-    sep : str, default=" "
-        Separator used for string output.
-
-    Returns
-    -------
-    list[str] or str
-        Word-character runs.
-    """
-    items = RE_WORD.findall(value)
-    return sep.join(items) if out is str else items
 
 
 def find_email(

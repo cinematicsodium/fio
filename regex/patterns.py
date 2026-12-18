@@ -90,24 +90,62 @@ def _resolve(
     raise ValueError(f"Match failed: value={text!r}, pattern={regex_name!r}")
 
 
+# =============================================================================
+# Text and Tokens
+# =============================================================================
+
 RE_ALNUM = _compile(r"\d+(?:st|nd|rd|th)|[a-z]+|\d+")
 RE_WORD = _compile(r"\w+")
 RE_ALPHA = _compile(r"[a-z]+")
 RE_DIGITS = _compile(r"\d+")
-RE_ORDINAL = _compile(r"(?P<number>\d+)_*(?P<indicator>st|nd|rd|th)")
-RE_FLOAT_INT = _compile(r"(?<!\w)[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?!\w)")
-RE_ENCLOSED = _compile(
-    r"[^\S\r\n]*?(?:\[[^\[\]\r\n]+\]|\([^()\r\n]+\)|\{[^{}\r\n]+\})[^\S\r\n]*?"
-)
 RE_WHITESPACE = _compile(r"\s+")
-RE_CAMEL_CASE = _compile(r"\b([A-Z]?[a-z]{2,})([A-Z][a-z]+)\b", ignorecase=False)
+
+RE_CAMEL_CASE = _compile(
+    r"\b([A-Z]?[a-z]{2,})([A-Z][a-z]+)\b",
+    ignorecase=False,
+)
+
+RE_ENCLOSED = _compile(
+    r"""
+    [^\S\r\n]*?
+    (?:
+        \[[^\[\]\r\n]+\]
+        |
+        \([^()\r\n]+\)
+        |
+        \{[^{}\r\n]+\}
+    )
+    [^\S\r\n]*?
+    """,
+    verbose=True,
+)
+
+
+# =============================================================================
+# Numbers
+# =============================================================================
+
+RE_ORDINAL = _compile(r"(?P<number>\d+)_*(?P<indicator>st|nd|rd|th)")
+
+RE_FLOAT_INT = _compile(r"(?<!\w)[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?!\w)")
+
+
+# =============================================================================
+# Personal Names
+# =============================================================================
+
 _RE_NAME_PART = r"[\w'.-]+"
+
 RE_NAME = _compile(r"[\w\-\.,']+")
 RE_NAME_COMMA_SEPARATED = _compile(r"[\w\s]+,[\w\s]+")
 RE_NAME_ABBREVIATIONS = _compile(r"(?:[a-z0-9]\.)+")
+
 RE_NAME_CREDENTIALS = _compile(r"\b(?![Ss]t\.)[a-z]{2,4}\.(?:[a-z])?\.?")
+
 RE_NAME_UPPER_THIRD_CHAR = _compile(r"(?:[a-z]'[a-z]+|mc[a-z]+)")
+
 RE_NAME_UPPER_FOURTH_CHAR = _compile(r"(?:mac[a-z]+|[a-z]{2}-[a-z]+)")
+
 RE_NAME_LAST_FIRST_MIDDLE = _compile(
     rf"""
     \s*
@@ -124,55 +162,138 @@ RE_NAME_LAST_FIRST_MIDDLE = _compile(
     """,
     verbose=True,
 )
+
+
+# =============================================================================
+# Email Addresses
+# =============================================================================
+
 RE_EMAIL = _compile(
-    r"(?P<email>(?P<local>[\w\.'+-]*\w+)?@(?P<domain>(?:[\w-]+\.)+\w{2,}))"
-)
-RE_DATETIME = _compile(
     r"""
-    (?:
-        # Full date:
-        # YYYY-MM-DD, YYYY/MM/DD, YYYY.MM.DD
-        # MM-DD-YYYY, MM/DD/YYYY, MM.DD.YYYY
-        # MM-DD-YY,   MM/DD/YY,   MM.DD.YY
-        (?P<full_date>
-            \d{4}[-\./]\d{2}[-\./]\d{2}
-            |
-            \d{2}[-\./]\d{2}[-\./]\d{4}
-            |
-            \d{2}[-\./]\d{2}[-\./]\d{2}
-        )
-        # Optional time:
-        (?:
-            [ T]
-            (?P<time>
-                \d{2}:\d{2}
-                (?::\d{2})?
-                (?:\.\d+)?
-                (?:Z|[+-]\d{2}:?\d{2})?
-            )
-        )?
-        |
-        # Short date:
-        (?P<short_date>([01]\d|\b\d)\/(\d{,2}))
+    (?P<email>
+        (?P<local>[\w\.'+-]*\w+)?
+        @
+        (?P<domain>(?:[\w-]+\.)+\w{2,})
     )
     """,
     verbose=True,
 )
+
+
+# =============================================================================
+# Dates and Times
+# =============================================================================
+
+# Date components
+YEAR = r"[0-9]{4}"
+YEAR_SHORT = r"[0-9]{2}"
+MONTH = r"(?:0?[1-9]|1[0-2])"
+DAY = r"(?:0?[1-9]|[12][0-9]|3[01])"
+
+# Time components
+HOUR_12 = r"(?:0?[1-9]|1[0-2])"
+HOUR_24 = r"(?:[01]?[0-9]|2[0-3])"
+MINUTE = r"[0-5][0-9]"
+SECOND = r"[0-5][0-9]"
+FRACTION = r"(?:\.[0-9]+)?"
+MERIDIEM = r"(?i:AM|PM|A\.M\.|P\.M\.)"
+TIMEZONE = r"(?:Z|[+-](?:[01][0-9]|2[0-3]):?[0-5][0-9])"
+
+RE_DATETIME = _compile(
+    rf"""
+    (?<![\w./-])
+
+    (?:
+        # Full date
+        (?P<full_date>
+            # Year-first: YYYY-MM-DD
+            {YEAR}
+            (?P<ymd_sep>[-./])
+            {MONTH}
+            (?P=ymd_sep)
+            {DAY}
+
+            |
+
+            # Month-first: MM-DD-YYYY or MM-DD-YY
+            {MONTH}
+            (?P<mdy_sep>[-./])
+            {DAY}
+            (?P=mdy_sep)
+            (?:{YEAR}|{YEAR_SHORT})
+        )
+
+        |
+
+        # Short date: MM/DD
+        (?P<short_date>{MONTH}/{DAY})
+    )
+
+    # Optional time
+    (?:
+        (?:T|,?[ \t]+)
+
+        (?P<time>
+            # 12-hour time
+            {HOUR_12}:{MINUTE}
+            (?::{SECOND}{FRACTION})?
+            [ \t]*{MERIDIEM}
+
+            |
+
+            # 24-hour time
+            {HOUR_24}:{MINUTE}
+            (?::{SECOND}{FRACTION})?
+        )
+
+        # Optional timezone
+        (?P<timezone>[ \t]*{TIMEZONE})?
+    )?
+
+    (?![\w./-])
+    """,
+    verbose=True,
+)
+
+
+# =============================================================================
+# List Markers
+# =============================================================================
+
 RE_LIST_ITEM = _compile(
     r"""
     [\s]*
     (?:
+        # Numeric, alphabetic, or Roman numeral markers
         [(]?(?:[0-9]+|[A-Za-z]|[ivxlcdm]+|[IVXLCDM]+)[.):/]]
+
         |
+
+        # Bullet markers
         [-*•▪▫◦]
+
         |
+
+        # Numeric or alphabetic markers followed by a dash
         (?:[0-9]+|[A-Za-z])\s*[-–—]
     )
     [\s]*
     """,
     verbose=True,
 )
+
+
+# =============================================================================
+# Identifiers and Codes
+# =============================================================================
+
 RE_SYM_CODE = _compile(r"[a-z0-9.]+")
 RE_ORG_CODE = _compile(r"\bN[a-z0-9]{9}\b")
+
+
+# =============================================================================
+# File System Paths
+# =============================================================================
+
 RE_PATH = _compile(r"[^\r\n]*[\\/][^\r\n]*")
 RE_INVALID_PATH = _compile(r"""[\\/:\*\?"<>\|]""")

@@ -177,11 +177,3 @@ def unique_path(value: PathLike) -> Path:
         counter += 1
 
     return path
-
-
-def rpath(value: PathLike):
-    return repr(str(value))
-
-
-def rposix(value: PathLike):
-    return rpath(Path(value).as_posix())
