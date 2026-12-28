@@ -20,3 +20,17 @@ def test_type_hint_only_affects_typing(tmp_path: Path) -> None:
     assert_type(config, dict[str, int])
     assert_type(fio.read_yaml(path), dict | list | None)
     assert config == {"age": "25"}
+
+
+def test_model_file_round_trip(tmp_path: Path) -> None:
+    """Load both structured formats and serialize the model through the public API."""
+
+    class Item(fio.BaseModel):
+        name: str
+
+    item = Item(name="pen")
+    for suffix, writer in ((".json", fio.write_json), (".yaml", fio.write_yaml)):
+        path = tmp_path / "nested" / f"item{suffix}"
+        writer(item.to_dict(), path)
+        assert Item.from_file(path) == item
+    assert item.to_json() == fio.json_str(item.to_dict())

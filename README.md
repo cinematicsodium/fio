@@ -29,6 +29,17 @@ Constants and function defaults capture these paths at import time.
 Use `fio.fiopath.file("md")` to get a path under the current working directory
 after changing directories.
 
+## Project layout
+
+- `paths.py` defines `fiopath`, default file paths, and `unique_path`.
+- `files/` exposes the existing `fio.files` API. Its modules handle text and
+  Markdown, JSON and YAML file I/O, serialization, PDF forms, and file transfers.
+- `tabular.py` handles delimited files and Polars column transformations.
+  `excel.py` handles workbooks and still exports the tabular helpers for
+  existing callers.
+- `numbers/` and `regex/` group numeric and regular expression utilities.
+- `tests/` contains the regression suite.
+
 ## Read and write files
 
 ```python
@@ -187,7 +198,7 @@ assert groups.limited_matches == [(4, 1), (3, 2)]
 
 | Import | Purpose |
 | --- | --- |
-| `fio.unique_path` | Find an unused filename, adding ` [001]`, ` [002]`, etc.; does not create or reserve it. |
+| `fio.unique_path` | Find an unused filename, adding ` _ 002`, ` _ 003`, etc.; does not create or reserve it. |
 | `fio.move_files` | Move files matching suffixes such as `[".txt"]`, preserving relative paths; return total/skipped/moved/errors counts. Runs immediately without confirmation. |
 | `fio.BaseModel` | Pydantic model with `from_file` (`.json`/`.yaml`), `to_dict()`, and `to_json()`. |
 | `fio.types` | Shared path aliases and Pydantic string validators, including `UpperStr`, `LowerStr`, `EmailStr`, and `IntStr`. |
@@ -203,9 +214,6 @@ Run the existing tests from the directory containing `fio/`:
 
 ```sh
 python3 -m pip install pytest
-python3 -m pytest fio
+python3 -m compileall -q fio
+python3 -m pytest fio/tests
 ```
-
-`test_excel.py` still imports `save_excel`, which prevents test collection.
-The current writer is `write_excel`. Some tests also expect lazy imports,
-older package exports, or dictionary results from spreadsheet readers.

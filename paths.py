@@ -1,4 +1,4 @@
-"""Path conversion, detection, and display utilities."""
+"""Default file paths and unique path selection."""
 
 from dataclasses import dataclass
 from pathlib import Path
@@ -160,6 +160,14 @@ class FioPath:
 
 
 fiopath = FioPath()
+CSV_FILE = fiopath.csv
+HTML_FILE = fiopath.html
+JSON_FILE = fiopath.json
+MD_FILE = fiopath.md
+TSV_FILE = fiopath.tsv
+TXT_FILE = fiopath.txt
+XLSX_FILE = fiopath.xlsx
+YAML_FILE = fiopath.yaml
 
 
 def unique_path(value: PathLike) -> Path:

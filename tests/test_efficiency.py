@@ -8,33 +8,19 @@ import pytest
 from fio.dates import to_datetime
 from fio.files import move_files, write_text
 from fio.numbers.combinations import find_combinations
-from fio.paths import fiopath, is_path
+from fio.paths import TXT_FILE, fiopath
 
 
-def test_paths_are_cached_by_working_directory(
+def test_default_paths_follow_working_directory(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Cache path metadata without making it stale after a cwd change.
-
-    Parameters
-    ----------
-    monkeypatch : pytest.MonkeyPatch
-        Fixture used to change the working directory safely.
-    tmp_path : pathlib.Path
-        Temporary working directory.
-
-    Returns
-    -------
-    None
-        This function only makes assertions.
-    """
-    initial = fiopath.cwd_patterns
-    assert fiopath.cwd_patterns is initial
-    assert not is_path("ordinary value")
-    assert is_path("directory/file.txt")
-
+    """Resolve new paths relative to the working directory and keep import defaults."""
+    initial = fiopath.txt
+    assert initial == TXT_FILE
     monkeypatch.chdir(tmp_path)
-    assert fiopath.cwd_patterns != initial
+    assert fiopath.txt == tmp_path / "files" / "file.txt"
+    assert fiopath.txt.parent.is_dir()
+    assert TXT_FILE == initial
 
 
 def test_combinations_fail_before_oversized_search() -> None:

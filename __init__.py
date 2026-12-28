@@ -11,24 +11,8 @@ from tabulate import tabulate
 from . import regex, types
 from .analysis import analyze_sets
 from .dates import to_datetime
-from .excel import (
-    column_name_map,
-    df_to_strings,
-    inspect_workbook,
-    read_csv,
-    read_excel,
-    save_csv,
-    write_excel,
-)
+from .excel import inspect_workbook, read_excel, write_excel
 from .files import (
-    CSV_FILE,
-    HTML_FILE,
-    JSON_FILE,
-    MD_FILE,
-    TSV_FILE,
-    TXT_FILE,
-    XLSX_FILE,
-    YAML_FILE,
     jprint,
     json_str,
     move_files,
@@ -48,7 +32,18 @@ from .files import (
 )
 from .models import BaseModel
 from .numbers import find_combinations, to_float, to_int
-from .paths import fiopath, rpath, rposix, unique_path
+from .paths import (
+    CSV_FILE,
+    HTML_FILE,
+    JSON_FILE,
+    MD_FILE,
+    TSV_FILE,
+    TXT_FILE,
+    XLSX_FILE,
+    YAML_FILE,
+    fiopath,
+    unique_path,
+)
 from .regex import (
     extract_alnums,
     extract_alphas,
@@ -60,6 +55,7 @@ from .regex import (
 )
 from .richlib import Progress, Status, get_console, inspect, pp, pprint, print
 from .sounds import play_notification
+from .tabular import column_name_map, df_to_strings, read_csv, save_csv
 from .text import normalize, uuid_str
 
 __all__ = [
@@ -110,8 +106,6 @@ __all__ = [
     "read_text",
     "read_yaml",
     "regex",
-    "rpath",
-    "rposix",
     "save_csv",
     "tabulate",
     "to_datetime",

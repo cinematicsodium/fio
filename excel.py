@@ -1,6 +1,5 @@
-"""Read, write, and inspect CSV and Excel data."""
+"""Read, write, and inspect Excel workbooks."""
 
-from collections.abc import Sequence
 from contextlib import closing
 from io import BytesIO
 from pathlib import Path
@@ -9,12 +8,26 @@ from warnings import filterwarnings
 
 import polars as pl
 from openpyxl import load_workbook
-from polars import DataFrame
+from openpyxl.worksheet.cell_range import CellRange
 from pydantic import Field
 
-from .files import XLSX_FILE
 from .models import BaseModel
-from .regex import to_snake_case
+from .paths import XLSX_FILE
+from .tabular import column_name_map, df_to_strings, read_csv, save_csv
+
+__all__ = [
+    "Column",
+    "Table",
+    "Workbook",
+    "Worksheet",
+    "column_name_map",
+    "df_to_strings",
+    "inspect_workbook",
+    "read_csv",
+    "read_excel",
+    "save_csv",
+    "write_excel",
+]
 
 filterwarnings("ignore", category=UserWarning, module="openpyxl")
 
@@ -51,111 +64,6 @@ class Workbook(BaseModel):
         return self.worksheets
 
 
-def read_csv(
-    source: str | Path,
-    *,
-    has_header: bool = True,
-    columns: Sequence[str] | None = None,
-    separator: str = "\t",
-    ignore_errors: bool = False,
-    try_parse_dates: bool = True,
-) -> pl.DataFrame:
-    """Read a delimited file into row or column dictionaries.
-
-    Parameters
-    ----------
-    source : str or pathlib.Path
-        File to read.
-    has_header : bool, default=True
-        Use the first row as column names.
-    columns : Sequence[str] or None, optional
-        Source columns to select before renaming.
-    separator : str, default="\\t"
-        Single-byte column separator.
-    ignore_errors : bool, default=False
-        Continue when values cannot be parsed into the inferred types.
-    try_parse_dates : bool, default=True
-        Attempt to parse date and datetime columns.
-    to_dicts : bool, default=True
-        Return row dictionaries; otherwise return column lists.
-
-    Returns
-    -------
-    DataFrame
-        Raw DataFrame loaded from the CSV file.
-    """
-    df = pl.read_csv(
-        source,
-        has_header=has_header,
-        columns=columns,
-        separator=separator,
-        ignore_errors=ignore_errors,
-        try_parse_dates=try_parse_dates,
-    )
-    return df
-
-
-def save_csv(
-    data: dict[str, list[Any]] | list[dict[str, Any]],
-    file: str | Path,
-    *,
-    include_header: bool = True,
-    separator: str = "\t",
-) -> None:
-    """Write row or column dictionaries to a delimited file.
-
-    Parameters
-    ----------
-    data : dict[str, list[Any]] or list[dict[str, Any]]
-        Equal-length columns or row dictionaries. Missing row keys become nulls.
-    file : str or pathlib.Path
-        Destination to replace. Missing parent directories are created.
-    include_header : bool, default=True
-        Write column names as the first row.
-    separator : str, default="\\t"
-        Single-byte column separator.
-
-    Raises
-    ------
-    polars.exceptions.ShapeError
-        If column lists have unequal lengths.
-    """
-    df = pl.DataFrame(data, infer_schema_length=None)
-    path = Path(file).expanduser()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    df.write_csv(path, include_header=include_header, separator=separator)
-
-
-def column_name_map(columns: Sequence[str]) -> dict[str, str]:
-    """Map column names to normalized alphanumeric identifiers.
-
-    Each column name is reduced to its alphanumeric characters (joined by
-    underscores) and uppercased. When two names normalize to the same
-    identifier, the later one receives a numeric suffix (e.g. ``FOO``,
-    ``FOO_001``) to keep every key unique.
-
-    Parameters
-    ----------
-    columns : Sequence[str]
-        Original column names.
-
-    Returns
-    -------
-    dict[str, str]
-        Mapping from each original name to its normalized identifier.
-    """
-    mapping: dict[str, str] = {}
-    alnums: list[str] = []
-
-    for col in columns:
-        alnum = copy = to_snake_case(col).upper()
-        while alnum in alnums:
-            alnum = f"{copy}_{alnums.count(copy):03d}"
-        alnums.append(alnum)
-        mapping[col] = alnum
-    return mapping
-
-
 def read_excel(
     source: str | Path | BytesIO | None = None,
     *,
@@ -170,7 +78,7 @@ def read_excel(
     normalize_columns: bool = False,
     to_strings: bool = False,
 ) -> pl.DataFrame:
-    """Read an Excel worksheet or named table into dictionaries.
+    """Read an Excel worksheet or named table into a Polars DataFrame.
 
     Parameters
     ----------
@@ -182,8 +90,8 @@ def read_excel(
         Named table to read from the worksheet.
     has_header : bool, default=True
         Use the first row as column names.
-    columns : columns: Sequence[int] or Sequence[str] or str or None, optional
-        Columns to read from the sheet; if not specified, all columns are read. Can be given as a sequence of column names or indices, or a single column name.
+    columns : list[str] or None, optional
+        Column names to read. The default reads all columns.
     drop_empty_rows : bool, default=True
         Remove rows containing only null values.
     drop_empty_cols : bool, default=True
@@ -243,14 +151,10 @@ def write_excel(
         Name of the target worksheet.
     table_name : str or None, default=None
         Name of the target table.
-
-
-    Returns
-    -------
-    xlsxwriter.Workbook
-        The generated workbook.
     """
-    df = pl.DataFrame(data, orient="row" if isinstance(data, list) else None)
+    df = pl.DataFrame(
+        data, orient="row" if isinstance(data, list) else None, infer_schema_length=None
+    )
     header_format = {"font_name": "Consolas", "font_size": 10, "bold": True}
     column_formats = {
         pl.selectors.date(): "yyyy-mm-dd",
@@ -269,37 +173,6 @@ def write_excel(
         column_formats=column_formats,  # type: ignore
         header_format=header_format,
     )
-
-
-def df_to_strings(
-    df: DataFrame,
-    *,
-    columns: list[str] | None = None,
-    fill_null: str | None = None,
-):
-    """
-    Convert specified columns to strings, optionally filling null values.
-
-    Parameters
-    ----------
-    df : DataFrame
-        Input DataFrame.
-    columns : list[str] or None, optional
-        Columns to convert to strings.
-    fill_null : str or None, optional
-        Value to replace nulls with before conversion.
-
-    Returns
-    -------
-    DataFrame
-        DataFrame with specified columns converted to strings.
-    """
-
-    if columns is not None:
-        df = df.select(columns)
-    if fill_null is not None:
-        df = df.fill_null(fill_null)
-    return df.select(pl.all().cast(pl.String))
 
 
 def inspect_workbook(
@@ -333,17 +206,19 @@ def inspect_workbook(
         for sheet in src.worksheets:
             worksheet = Worksheet(name=sheet.title)
             for table in sheet.tables.values():
+                bounds = CellRange(table.ref)
+                start = bounds.min_row + (table.headerRowCount or 0)
+                end = min(bounds.max_row - (table.totalsRowCount or 0), start + 4)
                 columns = [
                     Column(
                         name=column.name,
+                        data=[
+                            sheet.cell(row, index).value
+                            for row in range(start, end + 1)
+                        ],
                     )
-                    for column in table.tableColumns
+                    for index, column in enumerate(table.tableColumns, bounds.min_col)
                 ]
-                worksheet.tables.append(
-                    Table(
-                        name=table.name,
-                        columns=columns,
-                    )
-                )
+                worksheet.tables.append(Table(name=table.name, columns=columns))
             result.worksheets.append(worksheet)
     return result
