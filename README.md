@@ -129,6 +129,8 @@ and columns by default. Set `drop_empty_rows=False` and `drop_empty_cols=False`
 to keep them.
 
 - `normalize_columns=True` converts headers such as `Item Name` to `ITEM_NAME`.
+  `fio.column_name_map` assigns names in input order and skips suffixes already
+  in use, so repeated matches become `ITEM_NAME_001`, `ITEM_NAME_002`, and so on.
 - `to_strings=True` casts all columns to strings. For a subset, use
   `fio.df_to_strings(stock, columns=["Quantity"])`.
 - `infer_schema_length` defaults to 5,000 rows. Use `None` to scan all rows.

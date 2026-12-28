@@ -88,8 +88,8 @@ def column_name_map(columns: Sequence[str]) -> dict[str, str]:
 
     Each column name is reduced to its alphanumeric characters (joined by
     underscores) and uppercased. When two names normalize to the same
-    identifier, the later one receives a numeric suffix (e.g. ``FOO``,
-    ``FOO_001``) to keep every key unique.
+    identifier, the later one receives the first available numeric suffix
+    starting at ``_001``. Names are assigned in input order.
 
     Parameters
     ----------
@@ -102,14 +102,17 @@ def column_name_map(columns: Sequence[str]) -> dict[str, str]:
         Mapping from each original name to its normalized identifier.
     """
     mapping: dict[str, str] = {}
-    alnums: list[str] = []
+    next_suffix: dict[str, int] = {}
 
     for col in columns:
-        alnum = copy = to_snake_case(col).upper()
-        while alnum in alnums:
-            alnum = f"{copy}_{alnums.count(copy):03d}"
-        alnums.append(alnum)
-        mapping[col] = alnum
+        base = to_snake_case(col).upper()
+        name = base
+        while name in next_suffix:
+            suffix = next_suffix[base]
+            next_suffix[base] += 1
+            name = f"{base}_{suffix:03d}"
+        next_suffix[name] = 1
+        mapping[col] = name
     return mapping
 
 
