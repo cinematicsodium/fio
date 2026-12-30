@@ -178,6 +178,47 @@ def _move(file: Path, dest: Path) -> bool:
         return False
 
 
+class FileTransfer:
+    """Preview or move files with the same paths and case-insensitive suffixes."""
+
+    def __init__(
+        self, src_dir: PathLike, dest_dir: PathLike, target_suffixes: Iterable[str]
+    ) -> None:
+        self.src_dir = Path(src_dir).resolve()
+        self.dest_dir = Path(dest_dir).resolve()
+        self.target_suffixes = tuple(validate_suffixes(target_suffixes))
+        if self.src_dir == self.dest_dir:
+            raise ValueError("Source and destination directories must be different.")
+
+    def find_files(self) -> list[Path]:
+        """List candidates, including files that move() will count as skipped."""
+        if not self.src_dir.is_dir():
+            raise NotADirectoryError(self.src_dir)
+        files = find_files(self.src_dir, self.target_suffixes)
+        if self.dest_dir.is_relative_to(self.src_dir):
+            files = [file for file in files if not file.is_relative_to(self.dest_dir)]
+            if not files:
+                raise FileNotFoundError(f"No matching files outside {self.dest_dir}")
+        return files
+
+    def move(self) -> TransferResults:
+        """Rescan the source and return counts for this run only."""
+        src_path, dest_path = validate_dirs(self.src_dir, self.dest_dir)
+        files = self.find_files()
+        results = TransferResults(total=len(files))
+        for file in files:
+            rel = file.relative_to(src_path)
+            dest = dest_path / rel
+            if not valid_file(file):
+                console.print(f"Skipping invalid source file: {file}")
+                results.skipped += 1
+            elif _move(file, dest):
+                results.moved += 1
+            else:
+                results.errors += 1
+        return results
+
+
 def move_files(
     src_dir: Path | str,
     dest_dir: Path | str,
@@ -199,17 +240,4 @@ def move_files(
     TransferResults
         Counts for considered, skipped, moved, and failed files.
     """
-    src_path, dest_path = validate_dirs(src_dir, dest_dir)
-    files = find_files(src_path, target_suffixes)
-    results = TransferResults(total=len(files))
-    for file in files:
-        rel = file.relative_to(src_path)
-        dest = dest_path / rel
-        if not valid_file(file):
-            console.print(f"Skipping invalid source file: {file}")
-            results.skipped += 1
-        elif _move(file, dest):
-            results.moved += 1
-        else:
-            results.errors += 1
-    return results
+    return FileTransfer(src_dir, dest_dir, target_suffixes).move()

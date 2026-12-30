@@ -1,6 +1,7 @@
 """Excel reader, writer, and workbook inspection checks."""
 
 from datetime import datetime
+from io import BytesIO
 from pathlib import Path
 
 import polars as pl
@@ -9,6 +10,7 @@ from fastexcel import CalamineError
 from openpyxl import Workbook as OpenpyxlWorkbook
 from openpyxl.worksheet.table import Table as OpenpyxlTable
 
+from fio import WorkbookInspector
 from fio.excel import inspect_workbook, read_excel, write_excel
 
 
@@ -172,3 +174,31 @@ def test_inspect_workbook(tmp_path: Path) -> None:
 
     with pytest.raises(FileNotFoundError):
         inspect_workbook(tmp_path / "missing.xlsx")
+
+
+def test_inspector_iteration_and_stream(tmp_path: Path) -> None:
+    stream = BytesIO()
+    book = OpenpyxlWorkbook()
+    sheet = book.active
+    sheet.append(["amount"])
+    for value in range(8):
+        sheet.append([value])
+    sheet.add_table(OpenpyxlTable(displayName="Amounts", ref="A1:A9"))
+    book.save(stream)
+    book.close()
+    path = tmp_path / "stream.xlsx"
+    inspector = WorkbookInspector(path, stream, sample_rows=7)
+    result = inspector.inspect()
+    worksheet, = result
+    table, = worksheet
+    column, = table
+    assert list(column) == list(range(7))
+    assert result.model_dump()["worksheets"][0]["tables"][0]["name"] == "Amounts"
+    assert inspector.inspect() == result
+    metadata = inspect_workbook(path, stream, sample_rows=0)
+    assert metadata.worksheets[0].tables[0].columns[0].data == []
+    assert not stream.closed
+    with pytest.raises(ValueError):
+        WorkbookInspector(path, sample_rows=-1)
+    with pytest.raises(TypeError):
+        WorkbookInspector(path, sample_rows=1.5)

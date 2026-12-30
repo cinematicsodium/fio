@@ -11,8 +11,9 @@ from tabulate import tabulate
 from . import regex, types
 from .analysis import analyze_sets
 from .dates import to_datetime
-from .excel import inspect_workbook, read_excel, write_excel
+from .excel import WorkbookInspector, inspect_workbook, read_excel, write_excel
 from .files import (
+    FileTransfer,
     jprint,
     json_str,
     move_files,
@@ -59,6 +60,8 @@ from .tabular import column_name_map, df_to_strings, read_csv, save_csv
 from .text import normalize, uuid_str
 
 __all__ = [
+    "FileTransfer",
+    "WorkbookInspector",
     "CSV_FILE",
     "HTML_FILE",
     "JSON_FILE",

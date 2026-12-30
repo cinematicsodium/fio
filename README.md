@@ -12,8 +12,11 @@ metadata; run Python from its parent directory, or put that parent on
 
 ```sh
 cd /path/to/Python  # Contains fio/
-python3 -m pip install Faker icecream rich 'pydantic>=2' typing_extensions PyYAML polars fastexcel openpyxl xlsxwriter tabulate
+python3 -m pip install Faker icecream rich 'pydantic>=2' typing_extensions PyYAML 'polars==1.44.2' fastexcel openpyxl xlsxwriter tabulate
 ```
+
+The setup uses Polars 1.44.2. Polars 2.2.0 starts generated column names at
+`column_0`, while the headerless CSV and Excel tests expect `column_1`.
 
 Polars uses `fastexcel` to read Excel workbooks and `xlsxwriter` to write them.
 Install `PyMuPDF` to read PDF form fields:
@@ -35,8 +38,9 @@ after changing directories.
 - `files/` exposes the existing `fio.files` API. Its modules handle text and
   Markdown, JSON and YAML file I/O, serialization, PDF forms, and file transfers.
 - `tabular.py` handles delimited files and Polars column transformations.
-  `excel.py` handles workbooks and still exports the tabular helpers for
-  existing callers.
+- `excel.py` reads and writes spreadsheets with Polars. It also re-exports
+  the tabular helpers and the inspection API from `workbook.py`.
+- `workbook.py` contains the openpyxl inspector and iterable result models.
 - `numbers/` and `regex/` group numeric and regular expression utilities.
 - `tests/` contains the regression suite.
 
@@ -148,6 +152,53 @@ includes up to five sample values with native cell types and `None` for blanks.
 Samples exclude headers and totals; formula values come from cached results.
 Sheets without tables and header-only tables remain in the result. The workbook
 is opened once, and read errors propagate to the caller.
+
+### Inspect named tables
+
+```python
+import fio
+
+inspector = fio.WorkbookInspector("report.xlsx", sample_rows=10)
+workbook = inspector.inspect()
+for sheet in workbook:
+    for table in sheet:
+        for column in table:
+            print(sheet.name, table.name, column.name, list(column))
+```
+
+Each call to `inspect()` reads the workbook again. For a single inspection,
+use `fio.inspect_workbook("report.xlsx", sample_rows=10)`. The default is five
+data rows per table. Set `sample_rows=0` for column names without values.
+Passing `stream=buffer` reads from a caller-owned `BytesIO` and keeps the
+file path as metadata. The buffer stays open.
+
+Iteration yields worksheets, tables, columns, then values in workbook order.
+The named attributes remain available. Use `workbook.model_dump()` for a
+dictionary of fields now that iteration yields children.
+
+## Preview and move files
+
+```python
+import fio
+
+transfer = fio.FileTransfer("downloads", "archive", [".csv", ".xlsx"])
+for path in transfer.find_files():
+    print(path)
+
+# Uncomment to move the current matches immediately.
+# result = transfer.move()
+# print(result.total, result.moved, result.skipped, result.errors)
+```
+
+Paths are resolved when the transfer is created. Previewing lists candidates
+without creating the destination. Each move scans again, preserves relative
+paths, and returns fresh counts. Suffixes include the dot and ignore case.
+Paths containing `pycache` appear in the preview and count as skipped.
+A destination inside the source is excluded. If no files match, the operation raises
+`FileNotFoundError`. Existing destination files may be overwritten.
+
+For a single move, `fio.move_files(src_dir, dest_dir, target_suffixes)`
+uses the same behavior.
 
 ## Read PDF forms
 

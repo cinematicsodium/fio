@@ -23,6 +23,7 @@ from .text import (
     write_text,
 )
 from .transfer import (
+    FileTransfer,
     TransferResults,
     find_files,
     move_files,
@@ -41,6 +42,7 @@ __all__ = [
     "XLSX_FILE",
     "YAML_FILE",
     "FallbackDumper",
+    "FileTransfer",
     "TransferResults",
     "find_files",
     "fiopath",
