@@ -7,7 +7,6 @@ import pytest
 
 from fio.dates import to_datetime
 from fio.files import move_files, write_text
-from fio.numbers.combinations import find_combinations
 from fio.paths import TXT_FILE, fiopath
 
 
@@ -21,21 +20,6 @@ def test_default_paths_follow_working_directory(
     assert fiopath.txt == tmp_path / "files" / "file.txt"
     assert fiopath.txt.parent.is_dir()
     assert TXT_FILE == initial
-
-
-def test_combinations_fail_before_oversized_search() -> None:
-    """Reject expensive searches while allowing large bounded inputs.
-
-    Returns
-    -------
-    None
-        This function only makes assertions.
-    """
-    with pytest.raises(ValueError, match="possible combinations"):
-        find_combinations(range(21), -1)
-
-    result = find_combinations(range(100), 50, min_size=1, max_size=1)
-    assert result.matches == [(50,)]
 
 
 def test_datetime_fast_path_preserves_fallback_formats() -> None:

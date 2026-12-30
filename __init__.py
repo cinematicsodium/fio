@@ -31,7 +31,7 @@ from .files import (
     yprint,
 )
 from .models import BaseModel
-from .numbers import find_combinations, to_float, to_int
+from .numbers import to_float, to_int
 from .paths import (
     CSV_FILE,
     HTML_FILE,
@@ -82,7 +82,6 @@ __all__ = [
     "extract_digits",
     "extract_float",
     "extract_words",
-    "find_combinations",
     "find_email",
     "fiopath",
     "get_console",

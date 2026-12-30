@@ -1,7 +1,7 @@
 # fio
 
 Python utilities for reading and writing files, importing spreadsheets, cleaning
-text, handling paths and dates, and finding number combinations. Common helpers
+text, handling paths and dates, and converting numbers. Common helpers
 are available directly through `import fio`.
 
 ## Local setup
@@ -172,10 +172,6 @@ assert fio.to_float("Total: 12.50") == 12.5
 assert fio.to_int("12.9") == 12
 assert fio.to_datetime("2026-09-05") == datetime(2026, 9, 5)
 assert fio.regex.RE_DATETIME.fullmatch("9/5/2026, 2:30 PM")
-
-groups = fio.find_combinations([1, 2, 3, 4], target=5, min_size=2, max_size=2)
-assert groups.matches == [(4, 1), (3, 2)]
-assert groups.limited_matches == [(4, 1), (3, 2)]
 ```
 
 - `extract_alnums`, `extract_alphas`, `extract_digits`, and `extract_words`
@@ -191,10 +187,6 @@ assert groups.limited_matches == [(4, 1), (3, 2)]
   cannot convert. A pattern match alone does not establish a valid calendar date.
 - `to_float` searches for a numeric substring and defaults to `0.0`;
   `to_int` converts that result to an integer, truncating toward zero.
-- `find_combinations` uses exact sum equality and rejects searches exceeding
-  1,000,000 candidate combinations. `matches` contains unique matching groups;
-  `limited_matches` greedily selects groups without exceeding the cumulative
-  occurrences available in the input. It is not an optimal allocation solver.
 
 ## Other helpers
 
@@ -205,7 +197,6 @@ assert groups.limited_matches == [(4, 1), (3, 2)]
 | `fio.BaseModel` | Pydantic model with `from_file` (`.json`/`.yaml`), `to_dict()`, and `to_json()`. |
 | `fio.types` | Shared path aliases and Pydantic string validators, including `UpperStr`, `LowerStr`, `EmailStr`, and `IntStr`. |
 | `fio.regex` | Compiled patterns and additional text transformations. |
-| `fio.numbers.generate_combinations` | Generate candidate numbers and find target-sum matches. |
 | `fio.play_notification` | Play Windows SystemAsterisk or macOS Glass, waiting for playback to finish; other platforms raise `NotImplementedError`. |
 | `fio.get_console`, `fio.Progress`, `fio.Status`, `fio.print`, `fio.inspect` | Rich console conveniences. |
 | `fio.Faker`, `fio.ic` | Faker and IceCream conveniences. |
