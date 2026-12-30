@@ -1,24 +1,28 @@
 """Read, write, and inspect Excel workbooks."""
 
-from contextlib import closing
 from io import BytesIO
 from pathlib import Path
 from typing import Any
 from warnings import filterwarnings
 
 import polars as pl
-from openpyxl import load_workbook
-from openpyxl.worksheet.cell_range import CellRange
-from pydantic import Field
 
-from .models import BaseModel
 from .paths import XLSX_FILE
 from .tabular import column_name_map, df_to_strings, read_csv, save_csv
+from .workbook import (
+    Column,
+    Table,
+    Workbook,
+    WorkbookInspector,
+    Worksheet,
+    inspect_workbook,
+)
 
 __all__ = [
     "Column",
     "Table",
     "Workbook",
+    "WorkbookInspector",
     "Worksheet",
     "column_name_map",
     "df_to_strings",
@@ -30,38 +34,6 @@ __all__ = [
 ]
 
 filterwarnings("ignore", category=UserWarning, module="openpyxl")
-
-
-class Column(BaseModel):
-    name: str
-    data: list[Any] = Field(default_factory=list)
-
-    def __enter__(self):
-        return self.data
-
-
-class Table(BaseModel):
-    name: str
-    columns: list[Column] = Field(default_factory=list)
-
-    def __enter__(self):
-        return self.columns
-
-
-class Worksheet(BaseModel):
-    name: str
-    tables: list[Table] = Field(default_factory=list)
-
-    def __enter__(self):
-        return self.tables
-
-
-class Workbook(BaseModel):
-    path: Path
-    worksheets: list[Worksheet] = Field(default_factory=list)
-
-    def __enter__(self):
-        return self.worksheets
 
 
 def read_excel(
@@ -173,52 +145,3 @@ def write_excel(
         column_formats=column_formats,  # type: ignore
         header_format=header_format,
     )
-
-
-def inspect_workbook(
-    file: str | Path,
-    stream: BytesIO | None = None,
-) -> Workbook:
-    """Describe worksheets, named tables, and their first five data rows.
-
-    Parameters
-    ----------
-    file : str or pathlib.Path
-        XLSX or XLSM workbook to inspect.
-    stream : io.BytesIO or None, optional
-        Stream containing the workbook data; used instead of file if provided.
-
-    Returns
-    -------
-    Workbook
-        Input path and worksheets in workbook order, including sheets without
-        tables.
-
-    Notes
-    -----
-    Formula samples use cached results; formulas are not calculated. File and
-    workbook-reading errors propagate to the caller.
-    """
-    path = Path(file).resolve()
-    source = stream if stream is not None else path
-    result = Workbook(path=path)
-    with closing(load_workbook(source, read_only=False, data_only=True)) as src:
-        for sheet in src.worksheets:
-            worksheet = Worksheet(name=sheet.title)
-            for table in sheet.tables.values():
-                bounds = CellRange(table.ref)
-                start = bounds.min_row + (table.headerRowCount or 0)
-                end = min(bounds.max_row - (table.totalsRowCount or 0), start + 4)
-                columns = [
-                    Column(
-                        name=column.name,
-                        data=[
-                            sheet.cell(row, index).value
-                            for row in range(start, end + 1)
-                        ],
-                    )
-                    for index, column in enumerate(table.tableColumns, bounds.min_col)
-                ]
-                worksheet.tables.append(Table(name=table.name, columns=columns))
-            result.worksheets.append(worksheet)
-    return result

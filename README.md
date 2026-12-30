@@ -1,7 +1,7 @@
 # fio
 
 Python utilities for reading and writing files, importing spreadsheets, cleaning
-text, handling paths and dates, and finding number combinations. Common helpers
+text, handling paths and dates, and converting numbers. Common helpers
 are available directly through `import fio`.
 
 ## Local setup
@@ -12,8 +12,11 @@ metadata; run Python from its parent directory, or put that parent on
 
 ```sh
 cd /path/to/Python  # Contains fio/
-python3 -m pip install Faker icecream rich 'pydantic>=2' typing_extensions PyYAML polars fastexcel openpyxl xlsxwriter tabulate
+python3 -m pip install Faker icecream rich 'pydantic>=2' typing_extensions PyYAML 'polars==1.44.2' fastexcel openpyxl xlsxwriter tabulate
 ```
+
+The setup uses Polars 1.44.2. Polars 2.2.0 starts generated column names at
+`column_0`, while the headerless CSV and Excel tests expect `column_1`.
 
 Polars uses `fastexcel` to read Excel workbooks and `xlsxwriter` to write them.
 Install `PyMuPDF` to read PDF form fields:
@@ -35,8 +38,9 @@ after changing directories.
 - `files/` exposes the existing `fio.files` API. Its modules handle text and
   Markdown, JSON and YAML file I/O, serialization, PDF forms, and file transfers.
 - `tabular.py` handles delimited files and Polars column transformations.
-  `excel.py` handles workbooks and still exports the tabular helpers for
-  existing callers.
+- `excel.py` reads and writes spreadsheets with Polars. It also re-exports
+  the tabular helpers and the inspection API from `workbook.py`.
+- `workbook.py` contains the openpyxl inspector and iterable result models.
 - `numbers/` and `regex/` group numeric and regular expression utilities.
 - `tests/` contains the regression suite.
 
@@ -149,6 +153,53 @@ Samples exclude headers and totals; formula values come from cached results.
 Sheets without tables and header-only tables remain in the result. The workbook
 is opened once, and read errors propagate to the caller.
 
+### Inspect named tables
+
+```python
+import fio
+
+inspector = fio.WorkbookInspector("report.xlsx", sample_rows=10)
+workbook = inspector.inspect()
+for sheet in workbook:
+    for table in sheet:
+        for column in table:
+            print(sheet.name, table.name, column.name, list(column))
+```
+
+Each call to `inspect()` reads the workbook again. For a single inspection,
+use `fio.inspect_workbook("report.xlsx", sample_rows=10)`. The default is five
+data rows per table. Set `sample_rows=0` for column names without values.
+Passing `stream=buffer` reads from a caller-owned `BytesIO` and keeps the
+file path as metadata. The buffer stays open.
+
+Iteration yields worksheets, tables, columns, then values in workbook order.
+The named attributes remain available. Use `workbook.model_dump()` for a
+dictionary of fields now that iteration yields children.
+
+## Preview and move files
+
+```python
+import fio
+
+transfer = fio.FileTransfer("downloads", "archive", [".csv", ".xlsx"])
+for path in transfer.find_files():
+    print(path)
+
+# Uncomment to move the current matches immediately.
+# result = transfer.move()
+# print(result.total, result.moved, result.skipped, result.errors)
+```
+
+Paths are resolved when the transfer is created. Previewing lists candidates
+without creating the destination. Each move scans again, preserves relative
+paths, and returns fresh counts. Suffixes include the dot and ignore case.
+Paths containing `pycache` appear in the preview and count as skipped.
+A destination inside the source is excluded. If no files match, the operation raises
+`FileNotFoundError`. Existing destination files may be overwritten.
+
+For a single move, `fio.move_files(src_dir, dest_dir, target_suffixes)`
+uses the same behavior.
+
 ## Read PDF forms
 
 `read_pdf(file)` reads PDF **form fields**, returning a dictionary with
@@ -172,10 +223,6 @@ assert fio.to_float("Total: 12.50") == 12.5
 assert fio.to_int("12.9") == 12
 assert fio.to_datetime("2026-09-05") == datetime(2026, 9, 5)
 assert fio.regex.RE_DATETIME.fullmatch("9/5/2026, 2:30 PM")
-
-groups = fio.find_combinations([1, 2, 3, 4], target=5, min_size=2, max_size=2)
-assert groups.matches == [(4, 1), (3, 2)]
-assert groups.limited_matches == [(4, 1), (3, 2)]
 ```
 
 - `extract_alnums`, `extract_alphas`, `extract_digits`, and `extract_words`
@@ -191,10 +238,6 @@ assert groups.limited_matches == [(4, 1), (3, 2)]
   cannot convert. A pattern match alone does not establish a valid calendar date.
 - `to_float` searches for a numeric substring and defaults to `0.0`;
   `to_int` converts that result to an integer, truncating toward zero.
-- `find_combinations` uses exact sum equality and rejects searches exceeding
-  1,000,000 candidate combinations. `matches` contains unique matching groups;
-  `limited_matches` greedily selects groups without exceeding the cumulative
-  occurrences available in the input. It is not an optimal allocation solver.
 
 ## Other helpers
 
@@ -205,7 +248,6 @@ assert groups.limited_matches == [(4, 1), (3, 2)]
 | `fio.BaseModel` | Pydantic model with `from_file` (`.json`/`.yaml`), `to_dict()`, and `to_json()`. |
 | `fio.types` | Shared path aliases and Pydantic string validators, including `UpperStr`, `LowerStr`, `EmailStr`, and `IntStr`. |
 | `fio.regex` | Compiled patterns and additional text transformations. |
-| `fio.numbers.generate_combinations` | Generate candidate numbers and find target-sum matches. |
 | `fio.play_notification` | Play Windows SystemAsterisk or macOS Glass, waiting for playback to finish; other platforms raise `NotImplementedError`. |
 | `fio.get_console`, `fio.Progress`, `fio.Status`, `fio.print`, `fio.inspect` | Rich console conveniences. |
 | `fio.Faker`, `fio.ic` | Faker and IceCream conveniences. |

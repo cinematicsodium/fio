@@ -23,6 +23,9 @@ def test_public_exports() -> None:
     assert fio.save_csv is excel.save_csv is tabular.save_csv
     assert fio.XLSX_FILE is files.XLSX_FILE is paths.XLSX_FILE
     assert fio.read_json is files.read_json is files.structured.read_json
+    assert fio.FileTransfer is files.FileTransfer is files.transfer.FileTransfer
+    assert fio.WorkbookInspector is excel.WorkbookInspector
+    assert fio.inspect_workbook is excel.inspect_workbook
     assert fio.move_files is files.move_files is files.transfer.move_files
     assert not any(
         hasattr(files, name) for name in ("read_csv", "save_csv", "write_csv")
